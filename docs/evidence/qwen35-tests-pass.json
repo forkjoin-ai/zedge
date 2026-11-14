@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-11-14T18:30:00Z",
+  "command": "gnode test qwen35-lane-gate qwen35-local-memory forkjoin-request model-catalog aether-local-runtime",
+  "result": "ALL PASSED 5/5 files",
+  "files": [
+    "qwen35-lane-gate.test.ts",
+    "qwen35-local-memory.test.ts",
+    "forkjoin-request.test.ts",
+    "model-catalog.test.ts",
+    "aether-local-runtime.test.ts"
+  ]
+}
