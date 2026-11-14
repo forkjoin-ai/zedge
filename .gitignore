@@ -19,3 +19,10 @@ node_modules/
 # round-trip index (oid-map.json). Regenerable, not Git history; manifests
 # (.forge/HEAD, chain, refs/, native-artifacts.json) that are already tracked stay tracked.
 .forge/*
+
+# Grammar checkouts + compiled grammar wasm are build output, not source.
+# Zed's dev-extension builder clones [grammars.gnosis] into /grammars/gnosis and
+# compiles /grammars/gnosis.wasm; the grammar source lives in
+# https://github.com/forkjoin-ai/tree-sitter-gnosis.
+/grammars/gnosis/
+/grammars/*.wasm

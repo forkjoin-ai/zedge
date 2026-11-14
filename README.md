@@ -287,7 +287,13 @@ cd open-source/zedge
 cargo build --release --target wasm32-wasi
 ```
 
-Then install it in Zed as a dev extension.
+Then install it in Zed as a dev extension. On install, Zed's extension
+builder clones the pinned Gnosis grammar from
+[forkjoin-ai/tree-sitter-gnosis](https://github.com/forkjoin-ai/tree-sitter-gnosis)
+into `grammars/gnosis/` and compiles `grammars/gnosis.wasm`. That checkout and
+wasm are gitignored build output; do not vendor the grammar into this repo, and
+delete any leftover non-git `grammars/gnosis/` directory before retrying an
+install.
 
 ## Companion Package
 

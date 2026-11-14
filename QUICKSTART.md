@@ -84,6 +84,13 @@ pnpm run zedge:build:extension   # cargo build --release --target wasm32-wasip1
 
 The prebuilt `extension.wasm` is checked in, so this is only needed when you change the Rust extension in `open-source/zedge/src/`.
 
+Installing the extension in Zed (extensions page → **Install Dev Extension** → pick
+`open-source/zedge`) also fetches the pinned Gnosis grammar from
+[forkjoin-ai/tree-sitter-gnosis](https://github.com/forkjoin-ai/tree-sitter-gnosis)
+into `grammars/gnosis/` and compiles `grammars/gnosis.wasm`. Both are gitignored
+build output. If a previous install left a non-git `grammars/gnosis/` directory,
+remove it and retry.
+
 ## Map: scripts → what they do
 
 | Command | Effect |

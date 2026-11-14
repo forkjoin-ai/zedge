@@ -144,9 +144,8 @@ description = "GG agent management — list, trigger, monitor topology-driven ag
 requires_argument = true
 
 [grammars.gnosis]
-repository = "https://github.com/forkjoin-ai/zedge"
-rev = "main"
-path = "grammars/gnosis"
+repository = "https://github.com/forkjoin-ai/tree-sitter-gnosis"
+rev = "6680d9535115f57128cd2ac8d3d5324c60bd07c0"
 
 [language_servers.gnosis-lsp]
 name = "Gnosis Language Server"
