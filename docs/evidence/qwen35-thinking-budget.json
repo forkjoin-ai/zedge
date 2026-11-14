@@ -1,0 +1,18 @@
+{
+  "recordedAt": "2026-11-14T17:25:00Z",
+  "component": "open-source/gnosis/distributed-inference-host/src/bin/openai-server.ts",
+  "function": "resolveGenerationBudget",
+  "semantics": {
+    "out-of-budget (default)": "max_tokens + think_budget",
+    "in-budget": "max_tokens",
+    "disable_thinking": "max_tokens"
+  },
+  "examples": {
+    "max_tokens=512, think_budget=128": {
+      "out-of-budget": 640,
+      "in-budget": 512,
+      "disabled": 512
+    }
+  },
+  "verification": "a0 run @a0n/distributed-inference-host:typecheck PASS"
+}
