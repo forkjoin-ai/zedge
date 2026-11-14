@@ -1,0 +1,18 @@
+{
+  "recordedAt": "2026-11-14T17:48:28Z",
+  "path": "zedge shim :8080 -> fat-station :8000",
+  "request": {
+    "prompt": "Say hello in one short sentence.",
+    "max_tokens": 48,
+    "stream": false
+  },
+  "response": {
+    "content": "Hello!",
+    "reasoning": "Thinking Process: 1. Analyze the Request: Task: Say hello...",
+    "finish_reason": "stop"
+  },
+  "result": {
+    "thinkingSplit": "PASS",
+    "noOutputPenalty": "PASS — empty thought-only answer retried with thinking disabled and produced Hello!"
+  }
+}
