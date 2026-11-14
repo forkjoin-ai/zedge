@@ -34,8 +34,11 @@ parser path and returns `tool_calls` instead of executing them.
 ## Remaining
 
 1. Full `@affectively/zedge-companion:typecheck` is blocked by unrelated
-   `open-source/x-gnosis` errors (mesh-proof-hour Sample fields,
-   station-knotgraph RepoStationAddress fields, AiBackendLike wiring).
+   type errors across the dependency graph: x-gnosis (mesh-proof-hour Sample
+   fields, station-knotgraph d1 calls/RepoStationAddress, native-cron dead
+   comparison), apps/docs-app durable unknown access, and aeon-flux
+   knotchain-app config/Env mismatches. Each is independent of the qwen35
+   lane; fixing them is a separate shared-tree pass.
 2. Full zedge build/deploy was not completed for the same dependency-graph
    reason; the local lane itself is verified through the shim.
 3. Streaming forced-close path has only been verified non-streaming.
