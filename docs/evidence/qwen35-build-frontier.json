@@ -1,0 +1,22 @@
+{
+  "recordedAt": "2026-11-14T19:05:00Z",
+  "scannerBuild": {
+    "status": 0,
+    "note": "polyglot-scanner-core:build passed after strict ReactNode casts in raect benches"
+  },
+  "zedgeGraphBuild": {
+    "status": 1,
+    "failedTargets": [
+      "@a0n/aeon:build",
+      "@a0n/dash:build",
+      "@a0n/gnosis:typecheck",
+      "@a0n/voice-stt:build",
+      "@a0n/voice-tts:build"
+    ],
+    "note": "these are the next independent failures after the raect/scanner blocker was removed"
+  },
+  "directCompanionBuild": {
+    "status": 0,
+    "artifact": "dist/companion.mjs 1.6 MB"
+  }
+}
