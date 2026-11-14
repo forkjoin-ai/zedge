@@ -1,0 +1,22 @@
+{
+  "recordedAt": "2026-11-14T17:12:00Z",
+  "path": "zedge shim :8080 -> fat-station :8000",
+  "request": {
+    "disable_thinking": true,
+    "max_tokens": 24
+  },
+  "status": 200,
+  "deltas": 8,
+  "content": "1, 2, 3.",
+  "firstDeltas": [
+    "1",
+    ",",
+    " ",
+    "2",
+    ",",
+    " ",
+    "3",
+    "."
+  ],
+  "thinkingLeak": false
+}
