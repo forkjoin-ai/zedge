@@ -30,6 +30,10 @@ describe('qwen35 zedge lane gate', () => {
     expect(source).toContain('TOKENIZER_GGUF_URL: tokenizerGgufUrl');
     expect(source).toContain('tokenizerGgufUrl,');
     expect(source).toContain("defaultLayers: '0..32'");
+    expect(source).toContain('materializeTokenizerGguf');
+    expect(source).toContain('KNOT_HTTP_TENSOR_CACHE_CAPACITY');
+    expect(source).toContain('KNOT_HTTP_PREFETCH_RESIDENT');
+    expect(source).toContain('TOKENIZER_GGUF_PATH: tokenizerGgufPath');
     expect(source).toContain('if (spec?.tokenizerGgufUrl)');
   });
 

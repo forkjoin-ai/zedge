@@ -52,6 +52,16 @@ delta ", th"
 10 model-time deltas; tool call ping -> arguments "{}"
 ```
 
+## End-to-end shim
+
+`ensureMoonshineRunning()` now boots the local pair and the shim reports
+`qwen35-4b-uncensored` in `/v1/models`. Streaming through
+`http://127.0.0.1:8080/v1/chat/completions` produced 8 content deltas
+(`1, 2, 3.`). With `disable_thinking: true`, content starts at `1` — the
+`<think>` block is closed before generation. Receipts:
+`docs/evidence/qwen35-shim-stream.json` and
+`docs/evidence/qwen35-shim-no-think.json`.
+
 ## Open gaps
 
 - The qwen35 tokenizer URL boot path has not been exercised through
