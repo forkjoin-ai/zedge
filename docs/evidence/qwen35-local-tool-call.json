@@ -1,0 +1,25 @@
+{
+  "recordedAt": "2026-11-14T17:31:27Z",
+  "path": "zedge companion -> local fat-station :8000 -> openai shim :8080",
+  "request": {
+    "model": "qwen35-4b-uncensored",
+    "tools": ["ping"],
+    "auto_tools": false,
+    "execute_tools": false,
+    "disable_thinking": true,
+    "max_tokens": 48
+  },
+  "response": {
+    "content": null,
+    "tool_calls": [
+      {
+        "id": "call_4tj29e2zj1f",
+        "type": "function",
+        "function": { "name": "ping", "arguments": "{}" }
+      }
+    ],
+    "finish_reason": "tool_calls"
+  },
+  "elapsedMs": 26535,
+  "note": "Offering tools without auto_tools/execute_tools routes the shim into its agentic loop; false/false keeps it on the native parser path and returns tool_calls."
+}
