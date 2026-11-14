@@ -19,6 +19,7 @@ import { isCompanionInferenceBusy } from './companion-activity.ts';
 import { fileURLToPath } from 'url';
 import { readZedModelSelection } from './zed-settings.ts';
 import { isExactSkymeshModel } from './model-catalog.ts';
+import { qwen35LocalLaneEligible } from './qwen35-local-memory.ts';
 import {
   guardedSubagentCreate,
   guardedSubagentReap,
@@ -602,6 +603,13 @@ function resolveStartupModelSpec(): LocalMoonshineModelSpec | null {
   if (configuredModel) {
     const envSpec = LOCAL_MOONSHINE_MODELS[configuredModel];
     if (envSpec && canUseModelSpec(envSpec)) {
+      if (envSpec.modelName === 'qwen35-4b-uncensored' && !qwen35LocalLaneEligible()) {
+        warnStartupOnce(
+          'qwen35-low-memory',
+          '[moonshine] local qwen35 needs at least 12 GiB RAM; falling back'
+        );
+        return null;
+      }
       return envSpec;
     }
     // SSM CF skymesh (rwkv7-mini) is not a local knot. Do not fall through
