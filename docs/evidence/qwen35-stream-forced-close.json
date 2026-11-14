@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-11-14T18:16:00Z",
+  "path": "zedge shim :8080 -> fat-station :8000",
+  "request": {
+    "prompt": "Say hello in one short sentence.",
+    "max_tokens": 96,
+    "think_budget": 24,
+    "stream": true
+  },
+  "response": {
+    "deltas": 6,
+    "closes": 1,
+    "content": "<think>\n\n</think>\n\nHello!",
+    "finish_reason": "stop"
+  },
+  "result": {
+    "streamingForcedClose": "PASS — one </think> at the 24-token thought budget, then Hello!",
+    "mechanism": "per-request ignoreStopTokenIds + Glossolalia forced token bias"
+  }
+}
