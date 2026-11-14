@@ -398,6 +398,9 @@ const LOCAL_MOONSHINE_MODELS: Record<string, LocalMoonshineModelSpec> = {
       'https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-q4km.knot',
     tokenizerGgufUrl:
       'https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-tokenizer.gguf',
+    // HTTP knots have no local metadata, so the 22-layer default would slice
+    // the model. qwen35-4b is 32 layers.
+    defaultLayers: '0..32',
   },
   // ADMITTED (Paris 6671 rank0) after d_inner-from-weights + weightless B/C/dt
   // RMSNorms (FalconMamba is Mamba-1 + those norms). falcon-mamba->MambaPipeline.
