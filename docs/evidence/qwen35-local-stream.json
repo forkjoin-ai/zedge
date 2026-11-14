@@ -1,0 +1,25 @@
+{
+  "recordedAt": "2026-11-14T16:39:00Z",
+  "station": {
+    "mode": "local role=both over HTTP knot",
+    "knot": "https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-q4km.knot",
+    "tokenizer": "https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-tokenizer.gguf",
+    "layers": "0..32"
+  },
+  "batch": {
+    "generated_tokens": [16, 11, 220, 17, 11, 220, 18, 13],
+    "text": "1, 2, 3."
+  },
+  "stream": {
+    "status": 200,
+    "contentType": "application/x-ndjson",
+    "tokens": 9,
+    "text": "1, 2, 3.",
+    "elapsedMs": 10473,
+    "firstDeltas": ["1", ",", " ", "2", ",", " "]
+  },
+  "notes": [
+    "The first attempt used layers 0..31 and produced token 248319 repeatedly; qwen35-4b has 32 layers, so the station must run 0..32.",
+    "The local tokenizer downloaded from TOKENIZER_GGUF_URL and reported source=gguf-bpe with vocab=248320."
+  ]
+}
