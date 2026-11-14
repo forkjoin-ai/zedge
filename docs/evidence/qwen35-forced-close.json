@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-11-14T17:58:46Z",
+  "path": "zedge shim :8080 -> fat-station :8000",
+  "request": {
+    "prompt": "Say hello in one short sentence.",
+    "max_tokens": 96,
+    "think_budget": 24,
+    "stream": false
+  },
+  "response": {
+    "content": "Hello!",
+    "reasoning": "Thinking Process: 1. Analyze the Request: Task: Say hello...",
+    "finish_reason": "stop"
+  },
+  "result": {
+    "forcedClose": "PASS — sampler forced </think> at the 24-token thought budget",
+    "mechanism": "glossolalia applyForcedTokenBias on the per-request terminal-prosody override"
+  }
+}
