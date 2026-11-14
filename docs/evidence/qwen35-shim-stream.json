@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-11-14T16:57:00Z",
+  "path": "zedge companion -> local fat-station :8000 -> openai shim :8080",
+  "status": 200,
+  "deltas": 24,
+  "content": "<think>\nThinking Process:\n\n1.  **Analyze the Request:** The user is asking me to \"Count one",
+  "firstDeltas": [
+    "<think>",
+    "\n",
+    "Thinking",
+    " Process",
+    ":",
+    "\n\n",
+    "1",
+    "."
+  ],
+  "disableThinkingHonored": false,
+  "note": "0..32 layer pin, tokenizer materialized to ~/.edgework/tokenizers, HTTP tensor cache 512/4GiB"
+}

@@ -12,7 +12,7 @@
  */
 
 import { execFileSync, spawn } from 'child_process';
-import { closeSync, existsSync, openSync, readSync } from 'fs';
+import { closeSync, existsSync, mkdirSync, openSync, readSync, writeFileSync } from 'fs';
 import { homedir } from 'os';
 import { basename, join, dirname } from 'path';
 import { isCompanionInferenceBusy } from './companion-activity.ts';
@@ -802,6 +802,44 @@ function resolveTokenizerJsonPath(
   return undefined;
 }
 
+/**
+ * The OpenAI-compatible shim only accepts TOKENIZER_GGUF_PATH; it refuses to
+ * fall back to the Llama tokenizer for a Qwen model. Materialize the model's
+ * tokenizer URL into ~/.edgework/tokenizers so the shim and fat-station use the
+ * exact same file.
+ */
+async function materializeTokenizerGguf(
+  config: MoonshineStartupConfig
+): Promise<string | undefined> {
+  if (config.tokenizerGgufPath && existsSync(config.tokenizerGgufPath)) {
+    return config.tokenizerGgufPath;
+  }
+  if (!config.tokenizerGgufUrl) return config.tokenizerGgufPath;
+  const target = join(
+    homedir(),
+    '.edgework',
+    'tokenizers',
+    config.modelName,
+    basename(new URL(config.tokenizerGgufUrl).pathname)
+  );
+  if (existsSync(target)) return target;
+  mkdirSync(dirname(target), { recursive: true });
+  const resp = await fetch(config.tokenizerGgufUrl, {
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!resp.ok) {
+    throw new Error(
+      'tokenizer download failed HTTP ' +
+        resp.status +
+        ': ' +
+        config.tokenizerGgufUrl
+    );
+  }
+  writeFileSync(target, Buffer.from(await resp.arrayBuffer()));
+  console.log('[moonshine] tokenizer materialized at ' + target);
+  return target;
+}
+
 function resolveStartupConfig(): MoonshineStartupConfig {
   const spec = process.env.ZEDGE_MOONSHINE_KNOT?.trim()
     ? undefined
@@ -1122,6 +1160,18 @@ function buildFatStationNodeEnv(
 ): NodeJS.ProcessEnv {
   return {
     GNOSIS_NUM_THREADS,
+    // HTTP knots fetch tensors by range. The default 64-entry cache thrashes
+    // on a 4B/32-layer model and makes the first local generation look hung.
+    ...(isHttpUrl(config.knotPath)
+      ? {
+          KNOT_HTTP_TENSOR_CACHE_CAPACITY:
+            process.env.KNOT_HTTP_TENSOR_CACHE_CAPACITY ?? '512',
+          KNOT_HTTP_TENSOR_CACHE_BYTES:
+            process.env.KNOT_HTTP_TENSOR_CACHE_BYTES ?? '4294967296',
+          KNOT_HTTP_PREFETCH_RESIDENT:
+            process.env.KNOT_HTTP_PREFETCH_RESIDENT ?? '1',
+        }
+      : {}),
     // The station's own /tokenize and /detokenize read this; without it the
     // resolved tokenizer only reached the :8080 shim and the station answered
     // ordinary text with a smoke-table 400.
@@ -1561,13 +1611,9 @@ async function startLocalMoonshine(
     return false;
   }
 
-  const {
-    modelName,
-    layerRange,
-    tokenizerGgufPath,
-    tokenizerGgufUrl,
-    tokenizerJsonPath,
-  } = config;
+  const { modelName, layerRange, tokenizerJsonPath } = config;
+  const tokenizerGgufUrl = config.tokenizerGgufUrl;
+  const tokenizerGgufPath = await materializeTokenizerGguf(config);
 
   const fatStationRuntime = await ensureFatStationResponsive(
     config,
