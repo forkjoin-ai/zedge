@@ -27,6 +27,14 @@ Last updated: 2026-11-14.
   - `thinking_budget_mode`
   - `think_budget`
 
+## Local boot verified
+
+`fat-station --role both --layers 0..32` over the R2 knot URL produced
+`1, 2, 3.` and nine per-token stream events. The first attempt used
+`0..31` and generated token 248319 repeatedly: qwen35-4b has 32 layers,
+and HTTP knots carry no local metadata, so `defaultLayers: '0..32'` is
+required in the local model spec.
+
 ## Evidence
 
 ```text
