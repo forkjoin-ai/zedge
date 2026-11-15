@@ -53,7 +53,7 @@ describe('Moonshine busy vs Zed timeout', () => {
   test('inflight generate fails closed before joining the station mutex', () => {
     const tier = moonshineTier();
     const probeAt = tier.indexOf('probeFatStationInflight');
-    const generateAt = tier.indexOf('tryMoonshineInference');
+    const generateAt = tier.indexOf('tryMoonshineWithBusyWait');
     expect(probeAt).toBeGreaterThanOrEqual(0);
     expect(generateAt).toBeGreaterThan(probeAt);
     expect(tier).toContain('station inflight=');

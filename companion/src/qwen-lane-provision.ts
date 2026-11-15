@@ -61,6 +61,7 @@ async function tokenizerPath(): Promise<string> {
 
 export function isQwenLaneProvisioned(): boolean {
   if (process.env.ZEDGE_QWEN_PROVISIONED === '1') return true;
+  if (!qwenLaneRequested()) return false;
   try {
     const file = join(homedir(), '.edgework', 'zedge-qwen-lane.json');
     return existsSync(file);
