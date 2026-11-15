@@ -195,6 +195,26 @@ export async function maybeProvisionQwenLane(): Promise<void> {
   } catch {
     console.warn('[zedge:qwen] warmup request failed');
   }
+  // Wait for the warmup generation to leave the station before serving.
+  const idleDeadline = Date.now() + 180_000;
+  for (;;) {
+    try {
+      const response = await fetch(stationUrl + '/status', {
+        signal: AbortSignal.timeout(2000),
+      });
+      if (response.ok) {
+        const status = (await response.json()) as { inflight?: unknown };
+        if (status.inflight === 0 || status.inflight === undefined) break;
+      }
+    } catch {
+      // keep polling
+    }
+    if (Date.now() >= idleDeadline) {
+      console.warn('[zedge:qwen] station still busy after warmup');
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
 
   process.env.ZEDGE_FAT_STATION_URL = stationUrl;
   process.env.ZEDGE_FORKJOIN_URL = shimUrl;
