@@ -542,6 +542,35 @@ async function runMoonshineTier(
   const t0 = performance.now();
   const controller = new AbortController();
   let failureDetail = '';
+
+  // CPU prefill makes very long prompts effectively hang. Fail closed with a
+  // clear 413 instead of holding the Zed turn open for minutes.
+  const estimatedPromptTokens = estimatePromptTokens(request);
+  if (isQwenLaneProvisioned() && estimatedPromptTokens > 768) {
+    attempts.push({
+      tier: 'moonshine',
+      status: 'http_error',
+      ms: performance.now() - t0,
+      detail: `prompt too large for local qwen lane: ~${estimatedPromptTokens} tokens`,
+    });
+    return {
+      tier: 'moonshine',
+      response: new Response(
+        JSON.stringify({
+          error: {
+            message:
+              'Prompt is too large for the local qwen35 lane (limit ~768 estimated tokens). Shorten the context or use a mesh/cloud model.',
+            type: 'context_length_exceeded',
+            code: 'qwen_local_context_limit',
+            estimatedTokens: estimatedPromptTokens,
+          },
+        }),
+        { status: 413, headers: { 'content-type': 'application/json' } }
+      ),
+      upstreamHeaders: { 'X-Zedge-Qwen-Context-Limit': '768' },
+      attempts,
+    };
+  }
   let failureStatus: number | undefined;
 
   // Fat-station /generate holds stateful_request_gate for the whole forward

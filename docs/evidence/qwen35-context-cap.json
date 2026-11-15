@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-11-15T09:25:00Z",
+  "shortPrompt": { "status": 200, "content": "Hello!" },
+  "longPrompt": {
+    "estimatedTokens": 1212,
+    "status": 413,
+    "code": "qwen_local_context_limit",
+    "message": "Prompt is too large for the local qwen35 lane (limit ~768 estimated tokens). Shorten the context or use a mesh/cloud model."
+  },
+  "behavior": "fail closed instead of hanging the Zed turn"
+}
