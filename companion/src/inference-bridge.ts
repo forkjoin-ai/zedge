@@ -1878,6 +1878,21 @@ async function tryMoonshineInference(
             temperature: request.temperature ?? 0.7,
             max_tokens: maxTokens,
             top_p: request.top_p,
+            ...(request.tools
+              ? { tools: request.tools, auto_tools: false, execute_tools: false }
+              : {}),
+            ...(request.tool_choice !== undefined
+              ? { tool_choice: request.tool_choice }
+              : {}),
+            ...(request.disable_thinking !== undefined
+              ? { disable_thinking: request.disable_thinking }
+              : {}),
+            ...(request.thinking_budget_mode
+              ? { thinking_budget_mode: request.thinking_budget_mode }
+              : {}),
+            ...(request.think_budget !== undefined
+              ? { think_budget: request.think_budget }
+              : {}),
           }),
           signal: controller.signal,
         });
