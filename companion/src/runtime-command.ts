@@ -48,7 +48,9 @@ export function resolveCompanionEntryPath(
 ): string {
   // Source launch uses the repository compiler host and preserves module paths.
   // The dist companion remains opt-in until its external closure is qualified.
-  const preferDist = process.env.ZEDGE_COMPANION_USE_DIST === '1';
+  const preferDist =
+    process.env.ZEDGE_COMPANION_USE_DIST === '1' ||
+    process.env.ZEDGE_COMPANION_DIST === '1';
   const roots = [
     repoRoot,
     cwd,

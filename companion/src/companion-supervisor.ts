@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 
 import { spawn, type ChildProcess } from 'child_process';
-import { resolve } from 'path';
+import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
 import { fileURLToPath } from 'url';
 import { getCompanionPort } from './config.ts';
 import {
@@ -99,7 +100,8 @@ function spawnCompanion(): void {
   console.log(
     `[zedge:supervisor] Spawning companion: ${runtimeCommand.display}`
   );
-  const repoRoot = process.env.AEON_ROOT ?? process.cwd();
+  const moduleDir = dirname(fileURLToPath(import.meta.url));
+  const repoRoot = process.env.AEON_ROOT ?? resolve(moduleDir, '../../../..');
   const nodePath = [
     process.env.NODE_PATH,
     `${repoRoot}/node_modules`,
@@ -117,6 +119,9 @@ function spawnCompanion(): void {
       ...process.env,
       AEON_ROOT: repoRoot,
       NODE_PATH: nodePath,
+      ...(process.env.ZEDGE_COMPANION_DIST === '1'
+        ? { ZEDGE_ALLOW_DIRECT_SIDECAR: '1' }
+        : {}),
     },
   });
   childProc = child;

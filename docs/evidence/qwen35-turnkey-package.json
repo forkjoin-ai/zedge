@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-11-14T20:30:00Z",
+  "launch": {
+    "command": "node dist/launch-supervisor.mjs",
+    "env": {},
+    "result": "companion reaches http://127.0.0.1:7331/health"
+  },
+  "health": {
+    "status": "ok",
+    "version": "2.0.0",
+    "port": 7331,
+    "runtime": { "hostRuntime": "node" },
+    "mesh": { "running": true, "totalModels": 22 }
+  },
+  "packaging": {
+    "bundle": "workspace packages bundled; node builtins via createRequire banner",
+    "tsxRequired": false,
+    "specialEnvRequired": false
+  }
+}

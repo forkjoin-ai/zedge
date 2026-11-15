@@ -30,6 +30,7 @@ const workspaceImports = {
 };
 
 const externalNative = [
+  'perf_hooks',
   'onnxruntime-node',
   '@xenova/transformers',
   'sharp',
@@ -43,12 +44,8 @@ const externalizeWasmAndBitwise = {
       path: args.path,
       external: true,
     }));
-    build.onResolve({ filter: /bitwise/ }, (args) => {
-      // Keep workspace packages external, but BUNDLE relative bitwise modules
-      // (e.g. aeon's ./bitwise-provider) or dist fails at runtime.
-      if (args.path.startsWith('.') || args.path.startsWith('/')) return null;
-      return { path: args.path, external: true };
-    });
+    // Bitwise and its relative modules are bundled: leaving them external
+    // makes dist depend on the workspace package's TS source resolution.
   },
 };
 
@@ -59,8 +56,11 @@ const supervisorBuild = {
   bundle: true,
   minify: true,
   sourcemap: true,
+  banner: {
+    js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+  },
   logLevel: 'info',
-  packages: 'external',
+  packages: 'bundle',
   external: externalNative,
   plugins: [externalizeWasmAndBitwise],
 };
