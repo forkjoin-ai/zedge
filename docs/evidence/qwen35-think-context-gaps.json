@@ -1,0 +1,16 @@
+{
+  "recordedAt": "2026-11-15T09:05:00Z",
+  "forcedClose": {
+    "nonStream": { "status": 200, "content": "Hello!", "cache": "skymesh hit" },
+    "stream": { "status": 200, "dataFrames": 129, "completionTokens": 119, "maxTokensRequested": 64 }
+  },
+  "longContext": {
+    "promptWords": 600,
+    "result": "timeout after 300s with 0 bytes"
+  },
+  "gaps": [
+    "forced close non-stream was served from skymesh cache, not the local lane",
+    "streamed forced close exceeded the requested max_tokens",
+    "long context did not complete within 300s"
+  ]
+}
