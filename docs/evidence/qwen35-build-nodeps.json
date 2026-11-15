@@ -1,0 +1,17 @@
+{
+  "recordedAt": "2026-11-14T19:22:00Z",
+  "packageBuild": {
+    "command": "a0 run @affectively/zedge-companion:build --exclude-task-dependencies",
+    "status": 0,
+    "note": "the companion package build succeeds; only the unrelated workspace dependency graph fails"
+  },
+  "scannerBuild": {
+    "command": "a0 run polyglot-scanner-core:build",
+    "status": 0
+  },
+  "packageStart": {
+    "command": "node dist/companion-supervisor.mjs",
+    "status": "loops",
+    "error": "gnosis/bin/monster rejects --timeout-ms / --infinityward-max-scale when re-entered as source launcher"
+  }
+}
