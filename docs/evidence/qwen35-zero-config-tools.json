@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-11-15T07:45:00Z",
+  "launch": {
+    "command": "ZEDGE_MODELS=qwen35-4b-uncensored node dist/launch-supervisor.mjs",
+    "specialEnv": false
+  },
+  "provision": {
+    "laneFile": "~/.edgework/zedge-qwen-lane.json",
+    "station": "http://127.0.0.1:59745",
+    "shim": "http://127.0.0.1:59746"
+  },
+  "toolCall": {
+    "content": null,
+    "tool_calls": [{ "function": { "name": "ping", "arguments": "{}" } }],
+    "finish_reason": "tool_calls",
+    "completion_tokens": 21
+  },
+  "note": "tool requests get a 300s station budget on the provisioned lane"
+}
