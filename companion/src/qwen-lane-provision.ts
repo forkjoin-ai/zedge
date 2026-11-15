@@ -78,13 +78,13 @@ export function qwenLaneRequested(): boolean {
 }
 
 /** Auto-provision the local qwen35 station + shim on collision-free ports. */
-export async function maybeProvisionQwenLane(): Promise<void> {
+export async function maybeProvisionQwenLane(force = false): Promise<void> {
   if (!qwenLaneRequested()) return;
-  if (process.env.ZEDGE_QWEN_PROVISIONED === '1') return;
+  if (process.env.ZEDGE_QWEN_PROVISIONED === '1' && !force) return;
 
   // A restarted child must reuse the persisted lane instead of provisioning a
   // second station and delaying the HTTP listener by minutes.
-  try {
+  if (!force) try {
     const file = join(homedir(), '.edgework', 'zedge-qwen-lane.json');
     if (existsSync(file)) {
       const lane = JSON.parse(readFileSync(file, 'utf8')) as {

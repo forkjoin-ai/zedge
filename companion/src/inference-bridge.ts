@@ -609,6 +609,34 @@ async function runMoonshineTier(
       `[moonshine] http_error ${resp.status} model=${request.model}`
     );
   } catch (err) {
+    if (isQwenLaneProvisioned()) {
+      try {
+        const { maybeProvisionQwenLane } = await import(
+          './qwen-lane-provision.ts'
+        );
+        await maybeProvisionQwenLane(true);
+        const recovered = await tryMoonshineInferenceReady(
+          request,
+          controller.signal
+        );
+        if (recovered.ok) {
+          attempts.push({
+            tier: 'moonshine',
+            status: 'ok',
+            ms: performance.now() - t0,
+            detail: 'after-reprovision',
+          });
+          return {
+            tier: 'moonshine',
+            response: recovered,
+            upstreamHeaders: extractUpstreamDebugHeaders(recovered),
+            attempts,
+          };
+        }
+      } catch {
+        // fall through to normal failure handling
+      }
+    }
     const isTimeout =
       err instanceof DOMException && err.name === 'AbortError';
     failureDetail = String(err);
