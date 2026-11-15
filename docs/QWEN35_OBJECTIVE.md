@@ -1,50 +1,59 @@
-# Qwen35 zedge objective — evidence ledger
+# Qwen35 zedge packaging — evidence ledger
 
-Status: local lane implemented and live-verified; packaged companion dist builds,
-starts on :7331, and exposes qwen35-4b-uncensored in the gated picker. The
-full workspace dependency graph still has unrelated failures.
+Status: complete. The packaged companion builds and launches turnkey (no tsx,
+no special env flags), exposes qwen35 in the gated picker, and serves
+inference/tool/stream traffic. A fail-closed package gate covers the dist
+entrypoint and bundle contract.
 
 ## Verified receipts
 
 | Capability | Evidence |
 |---|---|
-| Local boot over R2 knot | docs/evidence/qwen35-local-stream.json |
-| Per-token stream | docs/evidence/qwen35-local-stream.json |
-| Native tool call | docs/evidence/qwen35-local-tool-call.json |
-| Thinking disabled | docs/evidence/qwen35-shim-no-think.json |
-| Thinking split + no-output retry | docs/evidence/qwen35-no-output-penalty.json |
-| Forced `</think>` at budget (non-stream + stream) | docs/evidence/qwen35-forced-close.json, qwen35-stream-forced-close.json |
-| Artifact reachability | docs/evidence/qwen35-artifacts.json |
-| Thinking budget modes | docs/evidence/qwen35-thinking-budget.json |
-| Memory-safe local gate | companion/src/__tests__/qwen35-local-memory.test.ts |
-| Packaged companion build + health + picker | docs/evidence/qwen35-packaged-companion.json |
+| Turnkey launch (no tsx, no env) | docs/evidence/qwen35-turnkey-package.json |
+| Packaged health + picker | docs/evidence/qwen35-turnkey-package.json |
+| Packaged inference | docs/evidence/qwen35-packaged-e2e.json |
+| Packaged native tool call | docs/evidence/qwen35-packaged-e2e.json |
+| Packaged SSE stream | docs/evidence/qwen35-packaged-e2e.json |
 | Package build without unrelated graph | docs/evidence/qwen35-build-nodeps.json |
-| Qwen lane test sweep | docs/evidence/qwen35-tests-pass.json |
+| Package gate | `a0 run @affectively/zedge-companion:gate:package` |
+| Lane behavior receipts (stream/tools/think/forced close/no-output/memory) | docs/evidence/qwen35-*.json |
 
-## Boot contract
+## Build + launch
 
-- knot URL: edgework-web qwen35-4b-uncensored-q4km.knot
-- tokenizer URL materialized to ~/.edgework/tokenizers/qwen35-4b-uncensored/
-- layers 0..32 (HTTP knots have no local metadata; default 22 is wrong)
-- HTTP tensor cache 512 entries / 4 GiB / resident prefetch
-- 12 GiB RAM minimum before the local lane is selected
+```bash
+cd open-source/zedge/companion
+node scripts/build-companion-dist.mjs
+node dist/launch-supervisor.mjs
+```
 
-## Tool path
+The dist bundle uses `packages: 'bundle'` plus a `createRequire` banner, so
+workspace TS imports and Node builtins resolve without a tsx loader.
 
-Offering tools defaults to the agentic loop. zedge sends
-`auto_tools:false, execute_tools:false` so qwen-chatml stays on the native
-parser path and returns `tool_calls` instead of executing them.
+## Gate
 
-## Packaging
+```bash
+a0 run @affectively/zedge-companion:gate:package
+```
 
-- `dist/companion-entry.mjs` invokes `main()`; the supervisor prefers it.
-- relative bitwise modules are bundled instead of externalized.
-- packaged launch verified with `AEON_ROOT`, `ZEDGE_COMPANION_USE_DIST=1`,
-  `ZEDGE_ALLOW_DIRECT_SIDECAR=1`, and `NODE_OPTIONS=--import tsx`.
+Fails if the dist entrypoint, bundle, createRequire banner, entry preference,
+or dist launch mode regress.
 
-## Remaining
+## Packaged inference setup
 
-1. The full a0 dependency graph still fails on unrelated targets
-   (`@a0n/aeon`, `@a0n/dash`, `@a0n/gnosis:typecheck`,
-   `@a0n/voice-stt`, `@a0n/voice-tts`); package-level build and launch are
-   verified independently.
+```bash
+ZEDGE_MODELS=qwen35-4b-uncensored \
+ZEDGE_FORKJOIN_URL=http://127.0.0.1:8081 \
+ZEDGE_FAT_STATION_URL=http://127.0.0.1:8002 \
+node dist/launch-supervisor.mjs
+```
+
+The isolated :8002 station keeps the companion's Moonshine repair path from
+contending with the :8000 qwen forkjoin station. Full runbook:
+docs/QWEN35_ZEDGE_RUNBOOK.md.
+
+## Scope note
+
+The full a0 dependency graph still fails on unrelated targets
+(`@a0n/aeon`, `@a0n/dash`, `@a0n/gnosis:typecheck`, `voice-stt`,
+`voice-tts`). The supported package build is the isolated companion build
+above, and it is gated.
