@@ -1044,7 +1044,10 @@ function estimatePromptTokens(request: ChatCompletionRequest): number {
 function resolveMoonshineTimeoutMs(request: ChatCompletionRequest): number {
   const base = resolveMoonshineTimeoutMsForModel(request.model);
   if (isQwenLaneProvisioned()) {
-    return Math.max(base, 300_000);
+    // Local CPU prefill dominates long contexts; scale beyond the fixed
+    // provisioned floor instead of cutting the request at 300 s.
+    const promptBudgetMs = estimatePromptTokens(request) * 120;
+    return Math.min(Math.max(base, 300_000) + promptBudgetMs, 1_800_000);
   }
   // CPU prefill runs at roughly 20 tok/s under load (~50ms/token), so a
   // 6.5k-token agent turn needs minutes. Budget for the prompt instead of

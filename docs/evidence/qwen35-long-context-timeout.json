@@ -1,0 +1,10 @@
+{
+  "recordedAt": "2026-11-15T09:15:00Z",
+  "promptWords": 600,
+  "estimatedTokens": 1200,
+  "requestMaxTokens": 8,
+  "result": "timeout after 600s with 0 bytes",
+  "stationState": "inflight=1 after curl abort",
+  "attemptedFix": "prompt-scaled budget: 300s + 120ms/token, capped at 1800s",
+  "conclusion": "prefill for ~1200 tokens does not complete in 10 minutes on this host"
+}
