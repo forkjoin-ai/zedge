@@ -1,9 +1,9 @@
 {
-  "recordedAt": "2026-11-14T19:40:00Z",
+  "recordedAt": "2026-11-14T19:50:00Z",
   "distStart": {
-    "command": "ZEDGE_COMPANION_USE_DIST=1 node dist/companion-supervisor.mjs",
-    "result": "Failed to spawn companion: spawn /opt/homebrew/.../node ENOENT",
-    "note": "dist entry exists and loads under --import tsx; the supervisor spawn path still fails"
+    "command": "AEON_ROOT=/repo ZEDGE_COMPANION_USE_DIST=1 NODE_OPTIONS=--import tsx node dist/companion-supervisor.mjs",
+    "result": "spawn <node> ENOENT, then sidecar health timeout at :7331",
+    "note": "AEON_ROOT and the tsx loader were both supplied; the supervisor still cannot spawn the dist child"
   },
   "sourceStart": {
     "result": "run-ts-entry.sh via gnosis/bin/monster rejects --timeout-ms / --infinityward-max-scale"
