@@ -1,0 +1,14 @@
+{
+  "recordedAt": "2026-11-14T19:40:00Z",
+  "distStart": {
+    "command": "ZEDGE_COMPANION_USE_DIST=1 node dist/companion-supervisor.mjs",
+    "result": "Failed to spawn companion: spawn /opt/homebrew/.../node ENOENT",
+    "note": "dist entry exists and loads under --import tsx; the supervisor spawn path still fails"
+  },
+  "sourceStart": {
+    "result": "run-ts-entry.sh via gnosis/bin/monster rejects --timeout-ms / --infinityward-max-scale"
+  },
+  "packageBuild": {
+    "result": "status 0 with --exclude-task-dependencies"
+  }
+}
