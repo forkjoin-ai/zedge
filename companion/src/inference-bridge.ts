@@ -20,6 +20,7 @@ import {
   skymeshRelayAuthHeaders,
 } from './skymesh-auth.ts';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { isQwenLaneProvisioned } from './qwen-lane-provision.ts';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { getCloudRunAuthHeaders } from './cloudrun-auth.ts';
@@ -525,7 +526,7 @@ async function tryMoonshineInferenceReady(
   signal: AbortSignal
 ): Promise<Response> {
   let response = await tryMoonshineInference(request, signal);
-  if (process.env.ZEDGE_QWEN_PROVISIONED !== '1') return response;
+  if (!isQwenLaneProvisioned()) return response;
   for (let attempt = 0; attempt < 30; attempt += 1) {
     if (response.status !== 429 && response.status !== 503) return response;
     await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -552,7 +553,7 @@ async function runMoonshineTier(
   if (
     inflight !== null &&
     inflight > 0 &&
-    process.env.ZEDGE_QWEN_PROVISIONED === '1'
+    isQwenLaneProvisioned()
   ) {
     // A freshly provisioned qwen lane spends its first seconds warming the
     // station. Wait for the busy bit instead of immediately falling to echo.

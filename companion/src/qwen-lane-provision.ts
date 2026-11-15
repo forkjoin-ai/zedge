@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -57,6 +57,16 @@ async function tokenizerPath(): Promise<string> {
   }
   writeFileSync(target, Buffer.from(await response.arrayBuffer()));
   return target;
+}
+
+export function isQwenLaneProvisioned(): boolean {
+  if (process.env.ZEDGE_QWEN_PROVISIONED === '1') return true;
+  try {
+    const file = join(homedir(), '.edgework', 'zedge-qwen-lane.json');
+    return existsSync(file);
+  } catch {
+    return false;
+  }
 }
 
 export function qwenLaneRequested(): boolean {

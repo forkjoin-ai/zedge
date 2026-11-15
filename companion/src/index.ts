@@ -10,6 +10,7 @@
 import { existsSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
+import { isQwenLaneProvisioned } from './qwen-lane-provision.ts';
 
 const LAUNCH_AGENT_LABEL = 'ai.forkjoin.zedge.sidecar';
 
@@ -148,7 +149,7 @@ async function syncZedSettingsFromModelCatalog(): Promise<void> {
  */
 async function startMoonshineAndSyncZedSettings(): Promise<void> {
   try {
-    if (process.env.ZEDGE_QWEN_PROVISIONED !== '1') {
+    if (!isQwenLaneProvisioned()) {
       const { startMoonshineRuntimeWatchdog } = await import(
         './moonshine-docker.ts'
       );

@@ -19,6 +19,7 @@ import { isCompanionInferenceBusy } from './companion-activity.ts';
 import { fileURLToPath } from 'url';
 import { readZedModelSelection } from './zed-settings.ts';
 import { isExactSkymeshModel } from './model-catalog.ts';
+import { isQwenLaneProvisioned } from './qwen-lane-provision.ts';
 import { qwen35LocalLaneEligible } from './qwen35-local-memory.ts';
 import {
   guardedSubagentCreate,
@@ -1885,7 +1886,7 @@ export async function ensureMoonshineRunning(): Promise<void> {
 }
 
 async function ensureMoonshineRunningInner(): Promise<void> {
-  if (process.env.ZEDGE_QWEN_PROVISIONED === '1') {
+  if (isQwenLaneProvisioned()) {
     return;
   }
   if (moonshineInferenceBusy()) {
