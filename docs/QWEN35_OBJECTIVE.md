@@ -1,7 +1,8 @@
 # Qwen35 zedge objective — evidence ledger
 
-Status: local lane implemented and live-verified; full companion typecheck/build
-remains blocked by unrelated `open-source/x-gnosis` type errors.
+Status: local lane implemented and live-verified; packaged companion dist builds,
+starts on :7331, and exposes qwen35-4b-uncensored in the gated picker. The
+full workspace dependency graph still has unrelated failures.
 
 ## Verified receipts
 
@@ -12,10 +13,13 @@ remains blocked by unrelated `open-source/x-gnosis` type errors.
 | Native tool call | docs/evidence/qwen35-local-tool-call.json |
 | Thinking disabled | docs/evidence/qwen35-shim-no-think.json |
 | Thinking split + no-output retry | docs/evidence/qwen35-no-output-penalty.json |
-| Forced `</think>` at budget | docs/evidence/qwen35-forced-close.json |
+| Forced `</think>` at budget (non-stream + stream) | docs/evidence/qwen35-forced-close.json, qwen35-stream-forced-close.json |
 | Artifact reachability | docs/evidence/qwen35-artifacts.json |
 | Thinking budget modes | docs/evidence/qwen35-thinking-budget.json |
 | Memory-safe local gate | companion/src/__tests__/qwen35-local-memory.test.ts |
+| Packaged companion build + health + picker | docs/evidence/qwen35-packaged-companion.json |
+| Package build without unrelated graph | docs/evidence/qwen35-build-nodeps.json |
+| Qwen lane test sweep | docs/evidence/qwen35-tests-pass.json |
 
 ## Boot contract
 
@@ -31,14 +35,16 @@ Offering tools defaults to the agentic loop. zedge sends
 `auto_tools:false, execute_tools:false` so qwen-chatml stays on the native
 parser path and returns `tool_calls` instead of executing them.
 
+## Packaging
+
+- `dist/companion-entry.mjs` invokes `main()`; the supervisor prefers it.
+- relative bitwise modules are bundled instead of externalized.
+- packaged launch verified with `AEON_ROOT`, `ZEDGE_COMPANION_USE_DIST=1`,
+  `ZEDGE_ALLOW_DIRECT_SIDECAR=1`, and `NODE_OPTIONS=--import tsx`.
+
 ## Remaining
 
-1. Full `@affectively/zedge-companion:typecheck` is blocked by unrelated
-   type errors across the dependency graph: x-gnosis (mesh-proof-hour Sample
-   fields, station-knotgraph d1 calls/RepoStationAddress, native-cron dead
-   comparison), apps/docs-app durable unknown access, and aeon-flux
-   knotchain-app config/Env mismatches. Each is independent of the qwen35
-   lane; fixing them is a separate shared-tree pass.
-2. Full zedge build/deploy was not completed for the same dependency-graph
-   reason; the local lane itself is verified through the shim.
-3. Streaming forced-close path has only been verified non-streaming.
+1. The full a0 dependency graph still fails on unrelated targets
+   (`@a0n/aeon`, `@a0n/dash`, `@a0n/gnosis:typecheck`,
+   `@a0n/voice-stt`, `@a0n/voice-tts`); package-level build and launch are
+   verified independently.
