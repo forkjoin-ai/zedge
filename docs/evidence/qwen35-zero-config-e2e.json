@@ -1,0 +1,25 @@
+{
+  "recordedAt": "2026-11-15T07:25:00Z",
+  "launch": {
+    "command": "ZEDGE_MODELS=qwen35-4b-uncensored node dist/launch-supervisor.mjs",
+    "specialEnv": false
+  },
+  "chat": {
+    "content": "Hello! How can I help you today?",
+    "finish_reason": "stop"
+  },
+  "stream": {
+    "dataFrames": 24,
+    "note": "SSE heartbeat + content + DONE frames"
+  },
+  "toolCall": {
+    "status": "echo fallback",
+    "note": "stream and plain chat are green; tool requests still fall through"
+  },
+  "mechanism": [
+    "free-port station/shim provisioning",
+    "lane file ~/.edgework/zedge-qwen-lane.json survives child restarts",
+    "file-backed guards skip Moonshine repair/watchdog",
+    "lazy URL resolution at request time"
+  ]
+}
