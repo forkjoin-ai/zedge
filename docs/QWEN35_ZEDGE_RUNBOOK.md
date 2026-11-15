@@ -73,3 +73,23 @@ curl http://127.0.0.1:7331/v1/models
 
 Expected: qwen35 appears with `ZEDGE_MODELS`; chat returns content; tool requests
 with `auto_tools:false, execute_tools:false` return `tool_calls`.
+## Recovery
+
+- Companion restart: the supervisor respawns the child and the child reuses
+  `~/.edgework/zedge-qwen-lane.json` (verified ~12 s to healthy).
+- Station death: the next request sees a moonshine HTTP failure, force
+  reprovisions the lane on new free ports, and retries. Verified with an
+  uncached prompt: killed :55646, recovered on :56418/:56419.
+- The supervisor allows up to 1440 startup polls for qwen launches so initial
+  provisioning is not treated as a failed boot.
+
+## Gates
+
+```bash
+a0 run edge-ai:build:release   # companion + wasm extension
+a0 run @affectively/zedge-companion:gate:package
+a0 run edge-ai:gate:qwen       # dogfood; fails closed on echo/no health
+```
+
+Known gaps: long context (>~900 tokens) can exceed the 300 s budget; the
+streamed forced-close path can exceed the requested `max_tokens`.
