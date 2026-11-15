@@ -82,6 +82,39 @@ export async function maybeProvisionQwenLane(): Promise<void> {
   if (!qwenLaneRequested()) return;
   if (process.env.ZEDGE_QWEN_PROVISIONED === '1') return;
 
+  // A restarted child must reuse the persisted lane instead of provisioning a
+  // second station and delaying the HTTP listener by minutes.
+  try {
+    const file = join(homedir(), '.edgework', 'zedge-qwen-lane.json');
+    if (existsSync(file)) {
+      const lane = JSON.parse(readFileSync(file, 'utf8')) as {
+        stationUrl?: string;
+        shimUrl?: string;
+      };
+      if (lane.stationUrl && lane.shimUrl) {
+        const [station, shim] = await Promise.all([
+          fetch(lane.stationUrl + '/health', {
+            signal: AbortSignal.timeout(2000),
+          }).catch(() => null),
+          fetch(lane.shimUrl + '/v1/models', {
+            signal: AbortSignal.timeout(2000),
+          }).catch(() => null),
+        ]);
+        if (station?.ok && shim?.ok) {
+          process.env.ZEDGE_FAT_STATION_URL = lane.stationUrl;
+          process.env.ZEDGE_FORKJOIN_URL = lane.shimUrl;
+          process.env.ZEDGE_MOONSHINE_URL = lane.shimUrl;
+          process.env.ZEDGE_MOONSHINE_MODEL = MODEL_ID;
+          process.env.ZEDGE_QWEN_PROVISIONED = '1';
+          console.log('[zedge:qwen] reusing provisioned lane ' + lane.shimUrl);
+          return;
+        }
+      }
+    }
+  } catch {
+    // fall through to provisioning
+  }
+
   const root = repoRoot();
   const stationBin =
     process.env.ZEDGE_FAT_STATION_BIN ??

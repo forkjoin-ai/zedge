@@ -1,0 +1,13 @@
+{
+  "recordedAt": "2026-11-15T08:25:00Z",
+  "scenario": "kill companion child while supervisor runs",
+  "before": { "health": "ok", "preferredModel": "qwen35-4b-uncensored" },
+  "childPid": 21619,
+  "kill": "SIGKILL",
+  "after": {
+    "health": "ok within 12s",
+    "log": "[zedge:qwen] reusing provisioned lane http://127.0.0.1:50198",
+    "chat": "Hello!"
+  },
+  "mechanism": "lane file reuse in maybeProvisionQwenLane avoids re-provisioning on restart"
+}
