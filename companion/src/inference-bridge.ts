@@ -510,7 +510,20 @@ async function runMoonshineTier(
   // /health try_locks the inner pipeline (released between tokens) and stays
   // 200. /status.inflight is the honest busy bit — fail closed before we
   // join the mutex queue that Zed then times out on.
-  const inflight = await probeFatStationInflight();
+  let inflight = await probeFatStationInflight();
+  if (
+    inflight !== null &&
+    inflight > 0 &&
+    process.env.ZEDGE_QWEN_PROVISIONED === '1'
+  ) {
+    // A freshly provisioned qwen lane spends its first seconds warming the
+    // station. Wait for the busy bit instead of immediately falling to echo.
+    const deadline = Date.now() + 30_000;
+    while (inflight !== null && inflight > 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      inflight = await probeFatStationInflight();
+    }
+  }
   if (inflight !== null && inflight > 0) {
     attempts.push({
       tier: 'moonshine',

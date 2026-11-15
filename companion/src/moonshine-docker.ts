@@ -1885,6 +1885,9 @@ export async function ensureMoonshineRunning(): Promise<void> {
 }
 
 async function ensureMoonshineRunningInner(): Promise<void> {
+  if (process.env.ZEDGE_QWEN_PROVISIONED === '1') {
+    return;
+  }
   if (moonshineInferenceBusy()) {
     console.log(
       '[moonshine] generation in progress; deferring listener repair'

@@ -148,10 +148,12 @@ async function syncZedSettingsFromModelCatalog(): Promise<void> {
  */
 async function startMoonshineAndSyncZedSettings(): Promise<void> {
   try {
-    const { startMoonshineRuntimeWatchdog } = await import(
-      './moonshine-docker.ts'
-    );
-    startMoonshineRuntimeWatchdog();
+    if (process.env.ZEDGE_QWEN_PROVISIONED !== '1') {
+      const { startMoonshineRuntimeWatchdog } = await import(
+        './moonshine-docker.ts'
+      );
+      startMoonshineRuntimeWatchdog();
+    }
   } catch (err) {
     console.warn(`[moonshine] Startup failed: ${getErrorMessage(err)}`);
   }
@@ -192,6 +194,11 @@ async function runCompanionBootstrap(): Promise<void> {
       );
       return;
     }
+
+    const { maybeProvisionQwenLane } = await import(
+      './qwen-lane-provision.ts'
+    );
+    await maybeProvisionQwenLane();
 
     const serverMod = await import('./server.ts');
     await serverMod.startServer();
