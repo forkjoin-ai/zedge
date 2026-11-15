@@ -277,17 +277,22 @@ export interface TierResult {
   attempts: TierAttempt[];
 }
 
-// Moonshine container (docker-compose.moonshine.yml openai-compat service)
-export const MOONSHINE_BASE_URL =
-  process.env.ZEDGE_MOONSHINE_URL ?? 'http://127.0.0.1:8080';
-export const FAT_STATION_BASE_URL =
-  process.env.ZEDGE_FAT_STATION_URL ??
-  process.env.FAT_STATION_URL ??
-  'http://127.0.0.1:8000';
+// Moonshine container (docker-compose.moonshine.yml openai-compat service).
+// Read lazily: auto-provisioning sets these env vars after module load.
+export function getMoonshineBaseUrl(): string {
+  return process.env.ZEDGE_MOONSHINE_URL ?? 'http://127.0.0.1:8080';
+}
+export function getFatStationBaseUrl(): string {
+  return (
+    process.env.ZEDGE_FAT_STATION_URL ??
+    process.env.FAT_STATION_URL ??
+    'http://127.0.0.1:8000'
+  );
+}
 /**
  * The SSM relay. `rwkv7-mini` and the other exact-Skymesh models live at
  * `apps/skymesh` (which fronts sovereign-infer), NOT in the local Moonshine
- * container — MOONSHINE_BASE_URL is loopback, so without this the only tier
+ * container — getMoonshineBaseUrl() is loopback, so without this the only tier
  * that could serve them dialled 127.0.0.1 and the request died in 2ms.
  */
 export const SKYMESH_RELAY_BASE_URL = (
@@ -469,7 +474,7 @@ async function probeFatStationInflight(
   timeoutMs = 2_000
 ): Promise<number | null> {
   try {
-    const resp = await fetch(`${FAT_STATION_BASE_URL}/status`, {
+    const resp = await fetch(`${getFatStationBaseUrl()}/status`, {
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!resp.ok) return null;
@@ -721,13 +726,13 @@ function isForkjoinTierEnabled(): boolean {
 function forkjoinCollidesWithMoonshine(): boolean {
   try {
     const forkjoin = new URL(getForkjoinBaseUrl());
-    const moonshine = new URL(MOONSHINE_BASE_URL);
+    const moonshine = new URL(getMoonshineBaseUrl());
     return (
       forkjoin.hostname === moonshine.hostname &&
       (forkjoin.port || '80') === (moonshine.port || '80')
     );
   } catch {
-    return getForkjoinBaseUrl() === MOONSHINE_BASE_URL;
+    return getForkjoinBaseUrl() === getMoonshineBaseUrl();
   }
 }
 const MOONSHINE_DEFAULT_MAX_TOKENS = parsePositiveInteger(
@@ -803,9 +808,9 @@ export async function getMoonshineCacheStatus(timeoutMs = 5_000): Promise<{
   };
 }> {
   const [moonshine, fatStationHealth, memoStats] = await Promise.all([
-    fetchJsonWithin(`${MOONSHINE_BASE_URL}/health`, timeoutMs),
-    fetchJsonWithin(`${FAT_STATION_BASE_URL}/health`, timeoutMs),
-    fetchJsonWithin(`${FAT_STATION_BASE_URL}/memo/stats`, timeoutMs),
+    fetchJsonWithin(`${getMoonshineBaseUrl()}/health`, timeoutMs),
+    fetchJsonWithin(`${getFatStationBaseUrl()}/health`, timeoutMs),
+    fetchJsonWithin(`${getFatStationBaseUrl()}/memo/stats`, timeoutMs),
   ]);
   const moonshineBody = isRecord(moonshine.body) ? moonshine.body : {};
   const stationBody = isRecord(fatStationHealth.body)
@@ -813,7 +818,7 @@ export async function getMoonshineCacheStatus(timeoutMs = 5_000): Promise<{
     : {};
   return {
     moonshine: {
-      baseUrl: MOONSHINE_BASE_URL,
+      baseUrl: getMoonshineBaseUrl(),
       ready: moonshine.ok && moonshineBody['status'] === 'ok',
       status:
         typeof moonshineBody['status'] === 'string'
@@ -826,7 +831,7 @@ export async function getMoonshineCacheStatus(timeoutMs = 5_000): Promise<{
       error: moonshine.error,
     },
     fatStation: {
-      baseUrl: FAT_STATION_BASE_URL,
+      baseUrl: getFatStationBaseUrl(),
       ready: fatStationHealth.ok && stationBody['status'] === 'ok',
       status:
         typeof stationBody['status'] === 'string'
@@ -864,7 +869,7 @@ export async function clearMoonshineCaches(args: {
         return [kind, { skipped: true, result: { ok: true } }] as const;
       }
       const result = await postJsonWithin(
-        `${FAT_STATION_BASE_URL}${routeByKind[kind]}`,
+        `${getFatStationBaseUrl()}${routeByKind[kind]}`,
         timeoutMs
       );
       return [kind, { skipped: false, result }] as const;
@@ -1840,7 +1845,7 @@ async function tryMoonshineInference(
     'moonshine-chat',
     timeoutMs + MOONSHINE_BUSY_BUFFER_MS,
     async () => {
-      const url = `${MOONSHINE_BASE_URL}/v1/chat/completions`;
+      const url = `${getMoonshineBaseUrl()}/v1/chat/completions`;
       const maxTokens = resolveMoonshineMaxTokens(request);
       const stream = request.stream ?? false;
       const messages = prepareMoonshineMessages(request.messages);
@@ -1911,7 +1916,7 @@ export async function prewarmSkymeshGlobalCache(
   signal?: AbortSignal
 ): Promise<void> {
   try {
-    await prewarmSkymeshTeleport(prompt, model, FAT_STATION_BASE_URL, getSkymeshCacheUrl());
+    await prewarmSkymeshTeleport(prompt, model, getFatStationBaseUrl(), getSkymeshCacheUrl());
   } catch {
     // Silently fail — prewarming is best-effort
   }
@@ -3431,7 +3436,7 @@ export async function infer(
         const answerText = await trySkymeshCacheTeleport(
           lastUserContent,
           request.model,
-          FAT_STATION_BASE_URL,
+          getFatStationBaseUrl(),
           getSkymeshCacheUrl()
         );
         if (answerText !== null) {
@@ -3703,7 +3708,7 @@ export async function infer(
             if (skymeshTeleportEligibility(request.messages).eligible) {
               const tokens = await (async () => {
                 try {
-                  const tr = await fetch(`${FAT_STATION_BASE_URL}/tokenize`, {
+                  const tr = await fetch(`${getFatStationBaseUrl()}/tokenize`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ text: lastUserContent }),
@@ -3732,7 +3737,7 @@ export async function infer(
                       answerText,
                       model: request.model,
                       cacheUrl: getSkymeshCacheUrl(),
-                      fatStationBaseUrl: FAT_STATION_BASE_URL,
+                      fatStationBaseUrl: getFatStationBaseUrl(),
                       promptText: lastUserContent,
                     });
                   }
@@ -3854,7 +3859,7 @@ export function autoLearnFromInference(
 /** Fetches the model list reported by the Moonshine OpenAI-compatible server. */
 async function fetchRemoteModels(timeoutMs = 5_000): Promise<ModelInfo[]> {
   try {
-    const resp = await fetch(`${MOONSHINE_BASE_URL}/v1/models`, {
+    const resp = await fetch(`${getMoonshineBaseUrl()}/v1/models`, {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -3921,7 +3926,7 @@ export async function getLiveMoonshineRuntimeHealth(
     fetchRemoteModels(timeoutMs),
     (async () => {
       try {
-        const resp = await fetch(`${MOONSHINE_BASE_URL}/health`, {
+        const resp = await fetch(`${getMoonshineBaseUrl()}/health`, {
           headers: { Accept: 'application/json' },
           signal: AbortSignal.timeout(timeoutMs),
         });
@@ -3949,7 +3954,7 @@ export async function getLiveMoonshineRuntimeHealth(
     })(),
     (async () => {
       try {
-        const resp = await fetch(`${FAT_STATION_BASE_URL}/health`, {
+        const resp = await fetch(`${getFatStationBaseUrl()}/health`, {
           headers: { Accept: 'application/json' },
           signal: AbortSignal.timeout(timeoutMs),
         });

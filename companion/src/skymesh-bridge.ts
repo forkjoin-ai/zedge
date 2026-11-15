@@ -22,8 +22,8 @@ import {
 } from './p2p-mesh.ts';
 import { trySkymeshCacheTeleport, warmSkymeshCache } from './skymesh-cache.ts';
 import {
-  MOONSHINE_BASE_URL,
-  FAT_STATION_BASE_URL,
+  getMoonshineBaseUrl,
+  getFatStationBaseUrl,
 } from './inference-bridge.ts';
 
 // --- Constants ---
@@ -529,7 +529,7 @@ async function handlePreflightMessage(
 
   try {
     // Step 1: Tokenize
-    const tokenRes = await fetch(`${FAT_STATION_BASE_URL}/tokenize`, {
+    const tokenRes = await fetch(`${getFatStationBaseUrl()}/tokenize`, {
       method: 'POST',
       headers: stationHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ text: probePrompt }),
@@ -562,7 +562,7 @@ async function handlePreflightMessage(
     }
 
     // Step 2: Run inference (max_tokens=1 — real probe)
-    const inferRes = await fetch(`${MOONSHINE_BASE_URL}/v1/chat/completions`, {
+    const inferRes = await fetch(`${getMoonshineBaseUrl()}/v1/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -644,7 +644,7 @@ async function handleQueryMessage(msg: Record<string, unknown>): Promise<void> {
     const cached = await trySkymeshCacheTeleport(
       prompt,
       'default',
-      FAT_STATION_BASE_URL,
+      getFatStationBaseUrl(),
       'https://www-edgework-app.edgework.ai'
     );
     if (cached) {
@@ -695,7 +695,7 @@ async function handleQueryMessage(msg: Record<string, unknown>): Promise<void> {
                 answerText: reply,
                 model: 'default',
                 cacheUrl: 'https://www-edgework-app.edgework.ai',
-                fatStationBaseUrl: FAT_STATION_BASE_URL,
+                fatStationBaseUrl: getFatStationBaseUrl(),
                 promptText: prompt,
               }).catch(() => {});
             });
@@ -745,7 +745,7 @@ async function handleQueryMessage(msg: Record<string, unknown>): Promise<void> {
           answerText: reply,
           model: 'default',
           cacheUrl: 'https://www-edgework-app.edgework.ai',
-          fatStationBaseUrl: FAT_STATION_BASE_URL,
+          fatStationBaseUrl: getFatStationBaseUrl(),
           promptText: prompt,
         }).catch(() => {});
       });
