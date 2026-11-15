@@ -1,0 +1,39 @@
+{
+  "base": "http://127.0.0.1:7331",
+  "model": "qwen35-4b-uncensored",
+  "startedAt": "2026-11-15T07:49:18.962Z",
+  "checks": [
+    {
+      "name": "health",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "chat",
+      "ok": true,
+      "ms": 1869,
+      "content": "Hello! How can I help you today?",
+      "echo": false
+    },
+    {
+      "name": "toolCall",
+      "ok": false,
+      "ms": 99272,
+      "toolCalls": []
+    },
+    {
+      "name": "stream",
+      "ok": true,
+      "ms": 121595,
+      "dataFrames": 11
+    },
+    {
+      "name": "thinkBudget",
+      "ok": false,
+      "ms": 90986,
+      "content": ""
+    }
+  ],
+  "ok": false,
+  "finishedAt": "2026-11-15T07:54:32.753Z"
+}
