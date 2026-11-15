@@ -178,6 +178,24 @@ export async function maybeProvisionQwenLane(): Promise<void> {
     return;
   }
 
+  // Warm the model once so the first user turn is not the cold prefill.
+  try {
+    await fetch(shimUrl + '/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      signal: AbortSignal.timeout(240_000),
+      body: JSON.stringify({
+        model: MODEL_ID,
+        messages: [{ role: 'user', content: 'Hi' }],
+        max_tokens: 1,
+        disable_thinking: true,
+        stream: false,
+      }),
+    });
+  } catch {
+    console.warn('[zedge:qwen] warmup request failed');
+  }
+
   process.env.ZEDGE_FAT_STATION_URL = stationUrl;
   process.env.ZEDGE_FORKJOIN_URL = shimUrl;
   process.env.ZEDGE_MOONSHINE_URL = shimUrl;

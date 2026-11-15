@@ -496,6 +496,20 @@ async function repairMoonshineListeners(reason: string): Promise<void> {
   ]);
 }
 
+async function tryMoonshineInferenceReady(
+  request: ChatCompletionRequest,
+  signal: AbortSignal
+): Promise<Response> {
+  let response = await tryMoonshineInference(request, signal);
+  if (process.env.ZEDGE_QWEN_PROVISIONED !== '1') return response;
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    if (response.status !== 429 && response.status !== 503) return response;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    response = await tryMoonshineInference(request, signal);
+  }
+  return response;
+}
+
 async function runMoonshineTier(
   request: ChatCompletionRequest,
   attempts: TierAttempt[]
@@ -543,7 +557,7 @@ async function runMoonshineTier(
   }
 
   try {
-    const resp = await tryMoonshineInference(request, controller.signal);
+    const resp = await tryMoonshineInferenceReady(request, controller.signal);
     if (resp.ok) {
       attempts.push({ tier: 'moonshine', status: 'ok', ms: performance.now() - t0 });
       logInference(
@@ -596,7 +610,7 @@ async function runMoonshineTier(
   const retryT0 = Date.now();
   const retryController = new AbortController();
   try {
-    const resp = await tryMoonshineInference(request, retryController.signal);
+    const resp = await tryMoonshineInferenceReady(request, retryController.signal);
     if (resp.ok) {
       attempts.push({
         tier: 'moonshine',

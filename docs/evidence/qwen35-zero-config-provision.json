@@ -1,0 +1,13 @@
+{
+  "recordedAt": "2026-11-14T22:30:00Z",
+  "command": "ZEDGE_MODELS=qwen35-4b-uncensored node dist/launch-supervisor.mjs",
+  "provision": {
+    "status": "PASS",
+    "log": "[zedge:qwen] provisional lane ready station=http://127.0.0.1:60713 shim=http://127.0.0.1:60714",
+    "design": "free-port station + shim; tokenizer download; warmup request; env set before server import"
+  },
+  "firstChat": {
+    "status": "echo fallback",
+    "note": "provisioned URLs are not yet observed by the inference bridge; manual env launch on the same lane works"
+  }
+}
