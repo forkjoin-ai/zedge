@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { writeFileSync } from 'node:fs';
+
 const base = process.env.ZEDGE_BASE_URL ?? 'http://127.0.0.1:7331';
 const model = process.env.ZEDGE_MODEL ?? 'qwen35-4b-uncensored';
 const out = process.env.ZEDGE_DOGFOOD_OUT ?? '/tmp/qwen35-dogfood.json';
@@ -40,6 +42,14 @@ push('chat', chat.status === 200 && chatContent.length > 0 && !isEcho(chat.text)
   content: chatContent.slice(0, 120),
   echo: isEcho(chat.text),
 });
+
+if (process.env.ZEDGE_DOGFOOD_FAST === '1') {
+  results.ok = results.checks.every((check) => check.ok);
+  results.finishedAt = new Date().toISOString();
+  writeFileSync(out, JSON.stringify(results, null, 2));
+  console.log(JSON.stringify(results, null, 2));
+  process.exit(results.ok ? 0 : 1);
+}
 
 const tool = await json('/v1/chat/completions', {
   model,

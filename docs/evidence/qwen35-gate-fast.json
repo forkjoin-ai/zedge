@@ -1,0 +1,7 @@
+{
+  "recordedAt": "2026-11-15T09:57:00Z",
+  "gate": "a0 run edge-ai:gate:qwen",
+  "mode": "fast (health + chat)",
+  "result": { "ok": true, "health": 200, "chatMs": 502, "content": "Hello!", "echo": false },
+  "note": "monster's transport budget still cuts long tool/stream checks inside a0; full dogfood runs directly via node"
+}
