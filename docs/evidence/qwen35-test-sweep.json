@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-11-15T08:55:00Z",
+  "tests": [
+    "qwen35-lane-gate",
+    "qwen35-local-memory",
+    "forkjoin-request",
+    "model-catalog",
+    "aether-local-runtime"
+  ],
+  "result": "ALL PASSED 5/5 files",
+  "elapsedMs": 409
+}

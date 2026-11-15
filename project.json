@@ -43,6 +43,13 @@
         "cwd": "."
       }
     },
+    "gate:qwen": {
+      "executor": "a0:run-commands",
+      "options": {
+        "command": "node open-source/zedge/scripts/qwen35-dogfood.mjs",
+        "cwd": "."
+      }
+    },
     "doctor": {
       "executor": "a0:run-commands",
       "options": {
