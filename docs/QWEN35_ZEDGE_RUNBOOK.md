@@ -11,6 +11,29 @@ This writes `dist/companion-entry.mjs`, `dist/companion,` and the bundled
 `dist/companion.mjs`. No tsx loader or workspace TS resolution is required at
 launch.
 
+## Zero-config launch (preferred)
+
+```bash
+cd open-source/zedge/companion
+ZEDGE_MODELS=qwen35-4b-uncensored node dist/launch-supervisor.mjs
+```
+
+The companion provisions fat-station + the OpenAI shim on free ports, writes
+`~/.edgework/zedge-qwen-lane.json`, and every restarted child resolves that
+lane lazily. No `NODE_OPTIONS`, `AEON_ROOT`, `ZEDGE_FORKJOIN_URL`,
+`ZEDGE_FAT_STATION_URL`, or direct-sidecar flag is required.
+
+## Release build
+
+```bash
+a0 run edge-ai:build:release
+```
+
+Builds the bundled companion, the `wasm32-wasip1` Zed extension, and refreshes
+`extension.wasm`.
+
+## Manual lane (debug)
+
 ## Local qwen station + shim
 
 ```bash

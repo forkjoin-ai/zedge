@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-11-15T07:50:00Z",
+  "target": "edge-ai:build:release",
+  "command": "a0 run edge-ai:build:release",
+  "result": "PASS",
+  "outputs": {
+    "companion": "companion/dist/companion.mjs",
+    "extension": "extension.wasm",
+    "wasmBytes": 546031
+  },
+  "cargoWarnings": 5
+}

@@ -13,6 +13,13 @@
         "command": "echo 'zedge: Rust extension built via cargo, companion hosted on x-gnosis + monster launcher'"
       }
     },
+    "build:release": {
+      "executor": "a0:run-commands",
+      "options": {
+        "cwd": "open-source/zedge",
+        "command": "node companion/scripts/build-companion-dist.mjs && cargo build --release --target wasm32-wasip1 && cp target/wasm32-wasip1/release/edge_ai.wasm extension.wasm"
+      }
+    },
     "build:companion": {
       "executor": "a0:run-commands",
       "options": {
