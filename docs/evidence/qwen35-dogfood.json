@@ -1,7 +1,7 @@
 {
   "base": "http://127.0.0.1:7331",
   "model": "qwen35-4b-uncensored",
-  "startedAt": "2026-11-15T07:49:18.962Z",
+  "startedAt": "2026-11-15T08:10:09.037Z",
   "checks": [
     {
       "name": "health",
@@ -11,29 +11,34 @@
     {
       "name": "chat",
       "ok": true,
-      "ms": 1869,
+      "ms": 1797,
       "content": "Hello! How can I help you today?",
       "echo": false
     },
     {
       "name": "toolCall",
-      "ok": false,
-      "ms": 99272,
-      "toolCalls": []
+      "ok": true,
+      "ms": 83397,
+      "toolCalls": [
+        {
+          "name": "ping",
+          "arguments": "{}"
+        }
+      ]
     },
     {
       "name": "stream",
       "ok": true,
-      "ms": 121595,
-      "dataFrames": 11
+      "ms": 5471,
+      "dataFrames": 15
     },
     {
       "name": "thinkBudget",
-      "ok": false,
-      "ms": 90986,
-      "content": ""
+      "ok": true,
+      "ms": 4181,
+      "content": "Hello!"
     }
   ],
-  "ok": false,
-  "finishedAt": "2026-11-15T07:54:32.753Z"
+  "ok": true,
+  "finishedAt": "2026-11-15T08:11:43.909Z"
 }
