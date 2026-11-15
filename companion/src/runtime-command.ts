@@ -57,6 +57,13 @@ export function resolveCompanionEntryPath(
 
   if (preferDist) {
     for (const root of roots) {
+      const distLauncher = resolve(
+        root,
+        'open-source/zedge/companion/dist/companion-entry.mjs'
+      );
+      if (existsSync(distLauncher)) {
+        return distLauncher;
+      }
       const distEntry = resolve(
         root,
         'open-source/zedge/companion/dist/companion.mjs'

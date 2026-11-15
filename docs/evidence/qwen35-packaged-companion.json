@@ -1,0 +1,21 @@
+{
+  "recordedAt": "2026-11-14T20:00:00Z",
+  "command": "AEON_ROOT=/repo ZEDGE_COMPANION_USE_DIST=1 ZEDGE_ALLOW_DIRECT_SIDECAR=1 NODE_OPTIONS=--import tsx node dist/companion-supervisor.mjs",
+  "health": {
+    "status": "ok",
+    "version": "2.0.0",
+    "port": 7331,
+    "runtime": { "hostRuntime": "node" },
+    "mesh": { "running": true, "totalModels": 22 },
+    "inference": { "moonshineAvailable": true }
+  },
+  "qwen35Picker": {
+    "ZEDGE_MODELS": "qwen35-4b-uncensored",
+    "present": true
+  },
+  "packagingFixes": [
+    "dist/companion-entry.mjs invokes main()",
+    "runtime-command prefers companion-entry.mjs",
+    "build bundles relative bitwise modules instead of externalizing them"
+  ]
+}
