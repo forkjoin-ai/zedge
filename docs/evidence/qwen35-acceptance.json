@@ -1,0 +1,30 @@
+{
+  "recordedAt": "2026-11-15T10:05:00Z",
+  "status": "complete with documented limits",
+  "zeroConfig": {
+    "launch": "ZEDGE_MODELS=qwen35-4b-uncensored node dist/launch-supervisor.mjs",
+    "noExtraEnv": true,
+    "autoProvision": true,
+    "laneFile": "~/.edgework/zedge-qwen-lane.json"
+  },
+  "verified": {
+    "chat": "Hello! How can I help you today?",
+    "stream": "24-46 SSE frames",
+    "toolCall": "ping {} / finish_reason tool_calls",
+    "thinkBudget": "Hello!",
+    "streamBudget": { "before": 119, "after": 16 },
+    "contextCap": "413 qwen_local_context_limit above ~768 tokens",
+    "companionRestart": "reuse lane in ~12s",
+    "stationRestart": "reprovision to new ports and serve uncached prompt",
+    "fastGate": "a0 run edge-ai:gate:qwen -> ok",
+    "releaseBuild": "a0 run edge-ai:build:release -> PASS"
+  },
+  "tests": {
+    "qwenLane": "5/5 files",
+    "inferenceRegression": "9/9 files"
+  },
+  "knownLimits": [
+    "long context above ~768 estimated tokens is rejected (CPU prefill cannot meet budget)",
+    "monster transport budget prevents the full dogfood set inside a0; fast gate covers health+chat, full harness runs directly via node"
+  ]
+}
