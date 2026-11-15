@@ -1,0 +1,28 @@
+{
+  "recordedAt": "2026-11-14T20:20:00Z",
+  "launch": {
+    "command": "node dist/launch-supervisor.mjs",
+    "env": {
+      "ZEDGE_MODELS": "qwen35-4b-uncensored",
+      "ZEDGE_FORKJOIN_URL": "http://127.0.0.1:8081",
+      "ZEDGE_FAT_STATION_URL": "http://127.0.0.1:8002"
+    },
+    "note": "isolated moonshine station port avoids contending with the qwen forkjoin station on :8000"
+  },
+  "health": { "status": "ok", "port": 7331 },
+  "picker": ["qwen35-4b-uncensored"],
+  "chat": {
+    "content": "Hello! How can I help you today?",
+    "elapsed_ms": 4288
+  },
+  "toolCall": {
+    "content": null,
+    "tool_calls": [{ "function": { "name": "ping", "arguments": "{}" } }],
+    "finish_reason": "tool_calls"
+  },
+  "stream": {
+    "dataFrames": 8,
+    "firstContentFrame": "role:assistant",
+    "note": "forkjoin:ok and content deltas present"
+  }
+}
