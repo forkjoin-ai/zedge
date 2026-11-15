@@ -16,6 +16,13 @@
         "command": "node scripts/build-companion-dist.mjs"
       }
     },
+    "gate:package": {
+      "executor": "a0:run-commands",
+      "options": {
+        "cwd": "open-source/zedge/companion",
+        "command": "node scripts/gate-packaged-companion.mjs"
+      }
+    },
     "dev": {
       "executor": "a0:run-commands",
       "options": {
