@@ -216,10 +216,16 @@ export async function maybeProvisionQwenLane(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
 
+  writeFileSync(
+    join(homedir(), '.edgework', 'zedge-qwen-lane.json'),
+    JSON.stringify({ stationUrl, shimUrl, model: MODEL_ID, updatedAt: Date.now() }, null, 2)
+  );
   process.env.ZEDGE_FAT_STATION_URL = stationUrl;
   process.env.ZEDGE_FORKJOIN_URL = shimUrl;
   process.env.ZEDGE_MOONSHINE_URL = shimUrl;
   process.env.ZEDGE_MOONSHINE_MODEL = MODEL_ID;
+  process.env.ZEDGE_INFERENCE_LOG_FILE =
+    process.env.ZEDGE_INFERENCE_LOG_FILE ?? '/tmp/zedge-qwen-inference.log';
   process.env.ZEDGE_QWEN_PROVISIONED = '1';
   console.log(
     '[zedge:qwen] provisional lane ready station=' +

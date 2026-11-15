@@ -19,7 +19,7 @@ import {
   skymeshCredentialSource,
   skymeshRelayAuthHeaders,
 } from './skymesh-auth.ts';
-import { appendFileSync, mkdirSync, writeFileSync } from 'fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { getCloudRunAuthHeaders } from './cloudrun-auth.ts';
@@ -279,13 +279,32 @@ export interface TierResult {
 
 // Moonshine container (docker-compose.moonshine.yml openai-compat service).
 // Read lazily: auto-provisioning sets these env vars after module load.
+function readProvisionedLane(): { stationUrl?: string; shimUrl?: string } {
+  try {
+    const home = process.env.HOME ?? '';
+    const file = join(home, '.edgework', 'zedge-qwen-lane.json');
+    if (!existsSync(file)) return {};
+    return JSON.parse(readFileSync(file, 'utf8')) as {
+      stationUrl?: string;
+      shimUrl?: string;
+    };
+  } catch {
+    return {};
+  }
+}
+
 export function getMoonshineBaseUrl(): string {
-  return process.env.ZEDGE_MOONSHINE_URL ?? 'http://127.0.0.1:8080';
+  return (
+    process.env.ZEDGE_MOONSHINE_URL ??
+    readProvisionedLane().shimUrl ??
+    'http://127.0.0.1:8080'
+  );
 }
 export function getFatStationBaseUrl(): string {
   return (
     process.env.ZEDGE_FAT_STATION_URL ??
     process.env.FAT_STATION_URL ??
+    readProvisionedLane().stationUrl ??
     'http://127.0.0.1:8000'
   );
 }
@@ -537,7 +556,7 @@ async function runMoonshineTier(
   ) {
     // A freshly provisioned qwen lane spends its first seconds warming the
     // station. Wait for the busy bit instead of immediately falling to echo.
-    const deadline = Date.now() + 30_000;
+    const deadline = Date.now() + 120_000;
     while (inflight !== null && inflight > 0 && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       inflight = await probeFatStationInflight();
@@ -683,6 +702,7 @@ function getForkjoinBaseUrl(): string {
   return (
     process.env.ZEDGE_FORKJOIN_URL ??
     process.env.FORKJOIN_OPENAI_URL ??
+    readProvisionedLane().shimUrl ??
     'http://127.0.0.1:8080'
   );
 }
