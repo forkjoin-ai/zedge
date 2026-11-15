@@ -1,0 +1,8 @@
+{
+  "recordedAt": "2026-11-15T09:45:00Z",
+  "request": { "max_tokens": 64, "think_budget": 16, "stream": true },
+  "before": { "dataFrames": 129, "completionTokens": 119 },
+  "after": { "dataFrames": 24, "completionTokens": 16 },
+  "rootCause": "server.ts built ChatCompletionRequest without disable_thinking/thinking_budget_mode/think_budget/tools/tool_choice, so the downstream budget logic never saw the steering fields",
+  "fix": "forward those fields into the request object"
+}

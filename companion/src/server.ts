@@ -2972,6 +2972,19 @@ export async function handleWebRequest(req: Request): Promise<Response> {
         temperature: body.temperature,
         max_tokens: body.max_tokens,
         top_p: body.top_p,
+        ...(body.disable_thinking !== undefined
+          ? { disable_thinking: body.disable_thinking }
+          : {}),
+        ...(body.thinking_budget_mode
+          ? { thinking_budget_mode: body.thinking_budget_mode }
+          : {}),
+        ...(body.think_budget !== undefined
+          ? { think_budget: body.think_budget }
+          : {}),
+        ...(body.tools ? { tools: body.tools } : {}),
+        ...(body.tool_choice !== undefined
+          ? { tool_choice: body.tool_choice }
+          : {}),
       },
       prefillWindowId
     );
