@@ -1,0 +1,16 @@
+{
+  "recordedAt": "2026-11-15T09:35:00Z",
+  "request": { "max_tokens": 64, "think_budget": 16, "stream": true },
+  "directShim": {
+    "shim": "http://127.0.0.1:61174",
+    "dataFrames": 8,
+    "completionTokens": 6
+  },
+  "viaCompanion": {
+    "dataFrames": 129,
+    "completionTokens": 119
+  },
+  "finding": "direct shim respects the budget; the companion streaming path transforms or re-generates the request",
+  "attemptedFix": "default think_budget to in-budget mode",
+  "outcome": "no change (still 119), reverted"
+}
