@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-11-15T08:52:00Z",
+  "scenario": "kill fat-station while companion and shim run",
+  "killedStation": "http://127.0.0.1:55646",
+  "detection": "moonshine HTTP failure",
+  "recovery": {
+    "oldLane": "55646/55647",
+    "newLane": "56418/56419",
+    "log": [
+      "[zedge:qwen] station HTTP failure, reprovisioning lane",
+      "[zedge:qwen] provisional lane ready station=http://127.0.0.1:56418 shim=http://127.0.0.1:56419"
+    ]
+  },
+  "request": {
+    "prompt": "Reply with exactly unique-7c1d",
+    "content": "unique-7c1d",
+    "finish_reason": "stop"
+  },
+  "result": "PASS"
+}

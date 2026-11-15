@@ -611,6 +611,7 @@ async function runMoonshineTier(
   } catch (err) {
     if (isQwenLaneProvisioned()) {
       try {
+        console.warn('[zedge:qwen] local fetch failed, reprovisioning lane');
         const { maybeProvisionQwenLane } = await import(
           './qwen-lane-provision.ts'
         );
@@ -633,8 +634,10 @@ async function runMoonshineTier(
             attempts,
           };
         }
-      } catch {
-        // fall through to normal failure handling
+      } catch (recoveryError) {
+        console.warn(
+          '[zedge:qwen] reprovision failed: ' + String(recoveryError)
+        );
       }
     }
     const isTimeout =
@@ -647,6 +650,40 @@ async function runMoonshineTier(
       detail: failureDetail,
     });
     logInference(`[moonshine] error: ${failureDetail}`);
+  }
+
+  if (
+    isQwenLaneProvisioned() &&
+    failureStatus !== undefined &&
+    failureStatus >= 500
+  ) {
+    try {
+      console.warn('[zedge:qwen] station HTTP failure, reprovisioning lane');
+      const { maybeProvisionQwenLane } = await import(
+        './qwen-lane-provision.ts'
+      );
+      await maybeProvisionQwenLane(true);
+      const recovered = await tryMoonshineInferenceReady(
+        request,
+        controller.signal
+      );
+      if (recovered.ok) {
+        attempts.push({
+          tier: 'moonshine',
+          status: 'ok',
+          ms: performance.now() - t0,
+          detail: 'after-reprovision',
+        });
+        return {
+          tier: 'moonshine',
+          response: recovered,
+          upstreamHeaders: extractUpstreamDebugHeaders(recovered),
+          attempts,
+        };
+      }
+    } catch (recoveryError) {
+      console.warn('[zedge:qwen] reprovision failed: ' + String(recoveryError));
+    }
   }
 
   if (!moonshineFailureWorthRepair(failureDetail, failureStatus)) {

@@ -30,7 +30,11 @@ let restartInFlight: Promise<boolean> | null = null;
 let suppressExitRestart = false;
 let shuttingDown = false;
 let healthCheckInFlight = false;
-const COMPANION_STARTUP_ATTEMPTS = 240;
+const COMPANION_STARTUP_ATTEMPTS = (process.env.ZEDGE_MODELS ?? '').includes(
+  'qwen35'
+)
+  ? 1440
+  : 240;
 
 function getCompanionEntry(): string {
   return resolveCompanionEntryPath(
