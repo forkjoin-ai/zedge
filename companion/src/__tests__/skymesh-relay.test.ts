@@ -19,7 +19,7 @@ import { fileURLToPath } from 'url';
 
 import { isExactSkymeshModel } from '../model-catalog.ts';
 import {
-  MOONSHINE_BASE_URL,
+  getMoonshineBaseUrl,
   SKYMESH_RELAY_BASE_URL,
   resetSkymeshRelayBreakerForTests,
   skymeshRelayCooldownRemainingMs,
@@ -42,8 +42,8 @@ describe('SSM lane routing', () => {
     expect(SKYMESH_RELAY_BASE_URL.startsWith('https://')).toBe(true);
     expect(SKYMESH_RELAY_BASE_URL).toBe('https://skymesh.forkjoin.ai');
     // The bug in one line: these must not be the same host.
-    expect(MOONSHINE_BASE_URL.includes('127.0.0.1')).toBe(true);
-    expect(SKYMESH_RELAY_BASE_URL === MOONSHINE_BASE_URL).toBe(false);
+    expect(getMoonshineBaseUrl().includes('127.0.0.1')).toBe(true);
+    expect(SKYMESH_RELAY_BASE_URL === getMoonshineBaseUrl()).toBe(false);
   });
 
   test('an exact-Skymesh model takes the relay instead of the local container', () => {

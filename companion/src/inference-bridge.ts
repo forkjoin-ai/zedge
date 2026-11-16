@@ -521,7 +521,7 @@ async function repairMoonshineListeners(reason: string): Promise<void> {
   ]);
 }
 
-async function tryMoonshineInferenceReady(
+async function tryMoonshineWithBusyWait(
   request: ChatCompletionRequest,
   signal: AbortSignal
 ): Promise<Response> {
@@ -611,7 +611,7 @@ async function runMoonshineTier(
   }
 
   try {
-    const resp = await tryMoonshineInferenceReady(request, controller.signal);
+    const resp = await tryMoonshineWithBusyWait(request, controller.signal);
     if (resp.ok) {
       attempts.push({ tier: 'moonshine', status: 'ok', ms: performance.now() - t0 });
       logInference(
@@ -645,7 +645,7 @@ async function runMoonshineTier(
           './qwen-lane-provision.ts'
         );
         await maybeProvisionQwenLane(true);
-        const recovered = await tryMoonshineInferenceReady(
+        const recovered = await tryMoonshineWithBusyWait(
           request,
           controller.signal
         );
@@ -692,7 +692,7 @@ async function runMoonshineTier(
         './qwen-lane-provision.ts'
       );
       await maybeProvisionQwenLane(true);
-      const recovered = await tryMoonshineInferenceReady(
+      const recovered = await tryMoonshineWithBusyWait(
         request,
         controller.signal
       );
@@ -729,7 +729,7 @@ async function runMoonshineTier(
   const retryT0 = Date.now();
   const retryController = new AbortController();
   try {
-    const resp = await tryMoonshineInferenceReady(request, retryController.signal);
+    const resp = await tryMoonshineWithBusyWait(request, retryController.signal);
     if (resp.ok) {
       attempts.push({
         tier: 'moonshine',

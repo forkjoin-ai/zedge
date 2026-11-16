@@ -60,7 +60,7 @@ const GEMMA4_DENSE_KNOT_PATH = join(
 );
 const GEMMA4_DENSE_KNOT_URL =
   process.env.ZEDGE_GEMMA4_DENSE_KNOT_URL ??
-  'https://www-edgework-app.edgework.ai/api/v1/r2/distributed-inference/models/gemma4-31b-it.knot';
+  'https://edge.forkjoin.ai/api/v1/r2/distributed-inference/models/gemma4-31b-it.knot';
 const GEMMA4_RKNOT_PATH = join(
   REPO_ROOT,
   'open-source/bitwise/datasets/gemma4-31b-it.k10-b8.rknot'
@@ -285,9 +285,14 @@ interface LocalMoonshineModelSpec {
 // helper wires them: local cache path if present, else stream the R2 fallback.
 // Layers are intentionally NOT pinned -- resolveMoonshineLayerRange reads the
 // count from the knot metadata (0..<metadataLayerCount>), so each arch self-sizes.
+// The PUBLIC front door is the repo-station (open-source/x-gnosis/repo-station),
+// served at edge.forkjoin.ai; it redirects a knot path to the r2 CDN with the
+// path intact. www-edgework-app.edgework.ai is INTERNAL and its redirect is
+// mangled (it drops a character: .../models/x.knot -> .../odels/x.knot -> 404),
+// so it must never be a client-side default. Measured 2026-11-15.
 const R2_DENSE_KNOT_BASE =
   process.env.ZEDGE_R2_KNOT_BASE?.trim() ??
-  'https://www-edgework-app.edgework.ai/api/v1/r2/distributed-inference/models';
+  'https://edge.forkjoin.ai/api/v1/r2/distributed-inference/models';
 function meshKnotSpec(id: string): LocalMoonshineModelSpec {
   return {
     modelName: id,
@@ -396,10 +401,12 @@ const LOCAL_MOONSHINE_MODELS: Record<string, LocalMoonshineModelSpec> = {
       'models',
       'qwen35-4b-uncensored-q4km.knot'
     ),
+    // The public front door (repo-station at edge.forkjoin.ai), not an internal
+    // workers.dev host: the internal host is not a client-facing origin.
     denseFallbackUrl:
-      'https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-q4km.knot',
+      'https://edge.forkjoin.ai/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-q4km.knot',
     tokenizerGgufUrl:
-      'https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-tokenizer.gguf',
+      'https://edge.forkjoin.ai/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-tokenizer.gguf',
     // HTTP knots have no local metadata, so the 22-layer default would slice
     // the model. qwen35-4b is 32 layers.
     defaultLayers: '0..32',
