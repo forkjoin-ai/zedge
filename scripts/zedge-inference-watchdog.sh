@@ -88,8 +88,33 @@ if [ "$code" = "200" ]; then
     if [ -z "$(listen_pid "$SHIM_PORT")" ] && ! throttled; then
       log "station healthy, shim $shim_code - kickstart shim"
       mark; kp "$SHIM_LABEL"
+      # launchd's node can hang opening scripts under ~/Documents; fall back to
+      # starting the same shim from our own shell (the watchdog's cwd is
+      # ~/.edgework, which is not TCC-blocked).
+      sleep 20
+      if [ "$(health "${SHIM_PORT}")" != "200" ]; then
+        if [ -x "${HOME}/.edgework/bin/zedge-shim-start.sh" ]; then
+          log "shim still down after kickstart - starting outside launchd"
+          "${HOME}/.edgework/bin/zedge-shim-start.sh" >>/tmp/zedge-inference-watchdog.log 2>&1 || true
+        fi
+      fi
     else
       log "station healthy, shim $shim_code (booting/recent kick) - wait"
+    fi
+  else
+    # BOOT WARMUP: the first generation after a station restart pays Metal shader/
+    # weight cold start (~100 s even for a short prompt). Warm the GPU lane and the
+    # host path once per station pid so the operator's first turn doesn't eat it.
+    warm_marker="/tmp/.zedge-warm-${station_pid}"
+    if [ ! -f "$warm_marker" ]; then
+      log "station healthy (pid $station_pid) - warming Metal/host lane once"
+      warm_code=$(curl -s -m 240 -N -o /dev/null -w '%{http_code}' \
+        -X POST "http://127.0.0.1:${SHIM_PORT}/v1/chat/completions" \
+        -H 'Content-Type: application/json' \
+        -d '{"model":"gnosis-local","messages":[{"role":"user","content":"warmup"}],"stream":true,"max_tokens":1,"disable_thinking":true}' \
+        2>/dev/null || echo 000)
+      log "warmup result=$warm_code"
+      echo "$warm_code" > "$warm_marker" 2>/dev/null || true
     fi
   fi
   exit 0

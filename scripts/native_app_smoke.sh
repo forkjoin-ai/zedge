@@ -75,6 +75,17 @@ echo "native_app_smoke: starting stub inference on :${STUB_PORT}"
 STUB_PORT="${STUB_PORT}" python3 "${WORK}/stub.py" >"${WORK}/stub.log" 2>&1 &
 STUB_PID=$!
 
+# Wait for the stub tier before the native server proxies to it: on a loaded host
+# the native handler can answer /v1/models before python's stub is accepting, and
+# that surfaces as the static fallback catalog (a false failure of the proxy check).
+stub_ready=0
+j=0
+while [ "${j}" -lt 200 ]; do
+  if curl -sf -m 1 "http://127.0.0.1:${STUB_PORT}/v1/models" >/dev/null 2>&1; then stub_ready=1; break; fi
+  j=$((j + 1)); sleep 0.1
+done
+[ "${stub_ready}" -eq 1 ] || { echo "native_app_smoke: stub inference not ready" >&2; cat "${WORK}/stub.log" >&2 || true; exit 1; }
+
 echo "native_app_smoke: starting native zedge app shell on :${PORT}"
 ZEDGE_MOONSHINE_URL="http://127.0.0.1:${STUB_PORT}" "${BIN}" --port "${PORT}" --root "${WORK}" \
   --app-file "${APP}" --app-export handleRequest >"${WORK}/server.log" 2>&1 &
@@ -82,7 +93,9 @@ SERVER_PID=$!
 
 ready=0
 i=0
-while [ "${i}" -lt 200 ]; do
+# 120 s budget: resident gnexec spawn/extract under shared-host load can take tens
+# of seconds; the gauntlet asserts correctness, not startup latency.
+while [ "${i}" -lt 1200 ]; do
   if curl -sf -m 1 "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then ready=1; break; fi
   i=$((i + 1)); sleep 0.1
 done

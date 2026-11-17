@@ -24,7 +24,12 @@ pub const MODELS: &[ZedgeModel] = &[
     ZedgeModel {
         id: "gnosis-local",
         display_name: "Gnosis Local (Moonshine)",
-        max_tokens: 4096,
+        // This is the model's CONTEXT window as Zed sees it (zed_extension_api
+        // LanguageModel::max_tokens). 4096 made Zed believe a normal agent thread
+        // (system prompt ~3.8k + 5 tool schemas ~3.9k + chat) was already over the
+        // limit: it showed "Thread reached the token limit", compacted/summarized
+        // the thread, and truncated replies. The station serves 32k context.
+        max_tokens: 32768,
     },
     ZedgeModel {
         id: "tinyllama-1.1b",

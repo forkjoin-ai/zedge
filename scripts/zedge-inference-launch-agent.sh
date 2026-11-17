@@ -27,6 +27,12 @@ WATCHDOG_SRC="${ROOT}/open-source/zedge/scripts/zedge-inference-watchdog.sh"
 WATCHDOG_DEST="${HOME}/.edgework/bin/zedge-inference-watchdog.sh"
 
 STATION_BIN="${ROOT}/open-source/gnosis/distributed-inference/target/release/fat-station"
+# launchd cannot reliably exec a binary that lives under ~/Documents on this host:
+# after the binary is rewritten, dyld's open() of it HANGS for minutes (TCC /
+# provenance re-validation), leaving the job running at 112 KB RSS with no
+# listener. Running the SAME bytes from ~/.edgework/bin starts immediately.
+# So install the station as a copy outside the TCC-protected tree.
+STATION_RUNTIME="${HOME}/.edgework/bin/zedge-fat-station"
 SHIM_ENTRY="${ROOT}/open-source/gnosis/distributed-inference-host/src/bin/openai-server.ts"
 SHIM_CWD="${ROOT}/open-source/gnosis/distributed-inference-host"
 TSX_CLI="${ROOT}/node_modules/tsx/dist/cli.mjs"
@@ -76,6 +82,9 @@ write_plists() {
   fi
   [ -s "${TOKENIZER_PATH}" ] || { echo "zedge-inference: tokenizer unavailable" >&2; exit 1; }
 
+  mkdir -p "${HOME}/.edgework/bin"
+  cp "${STATION_BIN}" "${STATION_RUNTIME}"
+  chmod 755 "${STATION_RUNTIME}"
   cat > "${STATION_PLIST}" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -84,7 +93,7 @@ write_plists() {
   <key>Label</key><string>${STATION_LABEL}</string>
   <key>ProgramArguments</key>
   <array>
-    <string>${STATION_BIN}</string>
+    <string>${STATION_RUNTIME}</string>
     <string>--knot</string><string>${KNOT_URL}</string>
     <string>--port</string><string>${STATION_PORT}</string>
     <string>--role</string><string>both</string>
@@ -93,7 +102,11 @@ write_plists() {
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>10</integer>
-  <key>WorkingDirectory</key><string>${ROOT}</string>
+  <!-- NOT the repo: launchd-spawned processes under ~/Documents can block in
+       getcwd()/open(".") when TCC re-validates the tree (observed as a station that
+       logs "pipeline ready" then hangs at 0% CPU in realpath->getcwd->open). The
+       station takes every path from argv/env, so its cwd can live outside. -->
+  <key>WorkingDirectory</key><string>${HOME}/.edgework</string>
   <key>StandardOutPath</key><string>/tmp/zedge-inference-station.out.log</string>
   <key>StandardErrorPath</key><string>/tmp/zedge-inference-station.err.log</string>
   <key>EnvironmentVariables</key>
@@ -117,7 +130,24 @@ write_plists() {
          same request in ~11-16 s. The teammate's 0.336 s/token Metal figure came from a
          direct /embed+/forward+/lm-head driver, not this serving path. Keep Metal OFF as
          the default until the live path is re-measured; flip to 1 to experiment. -->
-    <key>MESH_METAL_Q4K</key><string>0</string>
+    <!-- Metal lane (q4k). DECODE: grouped dispatch, 1.62x same-session A/B, parity
+         1.4e-6. PREFILL: shared-weight batched GEMV (n_batch>=48 gate), 1024-token
+         prefill 95.1 s vs CPU 320.7 s = 3.37x, /forward seq128 2.5-3.2x, residual
+         parity 5.6e-6, identical greedy output. CPU kernels remain the exact
+         fallback; set 0 to disable the whole GPU lane. -->
+    <key>MESH_METAL_Q4K</key><string>1</string>
+    <!-- qwen35 station-state prefix cache: restore hybrid KV+SSM state at a token
+         boundary, so the shared system+tools prefix is skipped on later turns.
+         Measured: cross-prompt B-warm 8.4x with bit-identical residual/logits;
+         identical 1k prompt warm 184 ms vs 97 s cold; append case 14.4 s vs ~100 s.
+         ~119 MB/checkpoint at 1k tokens; 256 MiB LRU cap (raise
+         MOONSHINE_QWEN_PREFIX_CACHE_MAX_BYTES for 4k+ prefixes, 4k ~321 MB/entry).
+         Rollback: unset here and on the shim. -->
+    <key>MOONSHINE_QWEN_PREFIX_CACHE</key><string>1</string>
+    <!-- 1.5 GiB: 1k checkpoint ~119 MB; a 17k agent prefix ~1.12 GB
+         (52.7 MB + 64 KiB/token + residual). The 256 MiB default refuses the 17k
+         capture, which is exactly the turn-to-turn reuse we want. Watch RSS. -->
+    <key>MOONSHINE_QWEN_PREFIX_CACHE_MAX_BYTES</key><string>1610612736</string>
     <key>KNOT_HTTP_TENSOR_CACHE_BYTES</key><string>4294967296</string>
     <key>TOKENIZER_GGUF_URL</key><string>${TOKENIZER_URL}</string>
     <key>MOONSHINE_KV_MAX_SEQ_LEN</key><string>32768</string>
@@ -131,6 +161,12 @@ PLIST
   mkdir -p "${HOME}/.edgework/bin"
   cp "${WATCHDOG_SRC}" "${WATCHDOG_DEST}"
   chmod 755 "${WATCHDOG_DEST}"
+  # Shim launchd fallback (launchd node hangs opening scripts under Documents).
+  SHIM_START_SRC="${ROOT}/open-source/zedge/scripts/zedge-shim-start.sh"
+  if [ -f "${SHIM_START_SRC}" ]; then
+    cp "${SHIM_START_SRC}" "${HOME}/.edgework/bin/zedge-shim-start.sh"
+    chmod 755 "${HOME}/.edgework/bin/zedge-shim-start.sh"
+  fi
   cat > "${WATCHDOG_PLIST}" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -171,7 +207,7 @@ PLIST
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>10</integer>
-  <key>WorkingDirectory</key><string>${SHIM_CWD}</string>
+  <key>WorkingDirectory</key><string>${HOME}/.edgework</string>
   <key>StandardOutPath</key><string>/tmp/zedge-inference-shim.out.log</string>
   <key>StandardErrorPath</key><string>/tmp/zedge-inference-shim.err.log</string>
   <key>EnvironmentVariables</key>
@@ -189,6 +225,23 @@ PLIST
     <key>TOKENIZER_GGUF_PATH</key><string>${TOKENIZER_PATH}</string>
     <key>MOONSHINE_SSE_KEEPALIVE_DATA</key><string>1</string>
     <key>MOONSHINE_PROMPT_TELEMETRY</key><string>1</string>
+    <!-- Capture the head of the first system message once, so we can see whether the
+         ~17k prompt is rules text or tool schemas (file: /tmp/zedge-prompt-head.txt). -->
+    <key>MOONSHINE_PROMPT_TELEMETRY_DUMP</key><string>1</string>
+    <!-- Compact agentic tool contract: the JSON tool schemas already reach the model;
+         formatToolsForPrompt was re-describing every tool and parameter in prose
+         (+4,653 tokens on a measured 7-tool Zed turn). Keeps call format + signatures. -->
+    <key>MOONSHINE_COMPACT_TOOL_PROMPT</key><string>1</string>
+    <!-- Early prefix boundary: lets a NEW thread resume at the shared
+         system+tools prefix instead of a full cold prefill. -->
+    <key>MOONSHINE_PREFIX_CAPTURE_EVERY</key><string>8192</string>
+    <!-- Force the host-orchestrated /embed + /forward pipeline. The native /generate
+         path slices qwen35 prefill into QWEN35_TARGET_CHUNK_CAPACITY=8-row chunks, which
+         sit below the Metal batched-GEMV gate (n_batch>=48) and therefore run on CPU.
+         The /forward path uses 128-row chunks and takes the GPU (3.37x on 1024 tokens,
+         parity 5.6e-6). Remove this line to go back to native generate. -->
+    <key>MOONSHINE_DISABLE_NATIVE_GENERATE</key><string>1</string>
+    <key>MOONSHINE_QWEN_PREFIX_CACHE</key><string>1</string>
   </dict>
 </dict>
 </plist>

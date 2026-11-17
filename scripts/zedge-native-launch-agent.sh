@@ -135,6 +135,14 @@ case "${1:-}" in
     <string>${ZEDGE_MOONSHINE_URL:-http://127.0.0.1:8080}</string>
     <key>GNEXEC_FETCH_TIMEOUT_MS</key>
     <string>900000</string>
+    <!-- gnosis-async's spawn_blocking pool is FRF-width = GNOSIS_NUM_THREADS, and
+         every SSE relay occupies one blocking worker for the whole stream. With the
+         default width (CPU count, 6 here) four Zed streams + title retries saturate
+         the pool: the listener accepts nothing new, health probes hang, and Zed's
+         retries pile on more relays. 32 gives the relay lane real headroom while
+         leaving compute work to the FRF scheduler. -->
+    <key>GNOSIS_NUM_THREADS</key>
+    <string>32</string>
   </dict>
 </dict>
 </plist>
