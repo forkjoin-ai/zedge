@@ -1,9 +1,10 @@
 [package]
+
 name = "edge-ai"
 version = "0.1.0"
 edition = "2021"
 description = "Edge inference coding IDE — AI that runs where you are"
-license = "MIT"
+license = "MPL-2.0"
 
 [lib]
 crate-type = ["cdylib"]
