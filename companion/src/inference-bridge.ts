@@ -2117,7 +2117,7 @@ async function tryEdgeCoordinator(
     'User-Agent':
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
     Accept: 'text/event-stream, application/json',
-    Origin: 'https://edge.affectively.ai',
+    Origin: 'https://affectively.ai',
     'X-Requested-Model': request.model,
     ...authHeaders,
   };
@@ -2126,7 +2126,7 @@ async function tryEdgeCoordinator(
   // Use /ai/communicate because direct /v1 endpoints can be intermittently
   // blocked by Cloudflare worker runtime errors in this environment.
   const EDGE_URLS = [
-    'https://edge.affectively.ai',
+    'https://affectively.ai',
     baseUrl, // api.edgework.ai
   ];
 

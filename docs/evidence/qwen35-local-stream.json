@@ -2,8 +2,8 @@
   "recordedAt": "2026-11-14T16:39:00Z",
   "station": {
     "mode": "local role=both over HTTP knot",
-    "knot": "https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-q4km.knot",
-    "tokenizer": "https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-tokenizer.gguf",
+    "knot": "https://edgework.ai/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-q4km.knot",
+    "tokenizer": "https://edgework.ai/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-tokenizer.gguf",
     "layers": "0..32"
   },
   "batch": {

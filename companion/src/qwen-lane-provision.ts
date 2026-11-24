@@ -6,9 +6,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const KNOT_URL =
-  'https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-q4km.knot';
+  'https://edgework.ai/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-q4km.knot';
 const TOKENIZER_URL =
-  'https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-tokenizer.gguf';
+  'https://edgework.ai/api/v1/r2/distributed-inference/models/qwen35-4b-uncensored-tokenizer.gguf';
 const MODEL_ID = 'qwen35-4b-uncensored';
 
 function repoRoot(): string {

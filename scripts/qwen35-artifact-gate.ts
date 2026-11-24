@@ -1,5 +1,5 @@
 const BASE =
-  'https://edgework-web.taylorbuley.workers.dev/api/v1/r2/distributed-inference/models';
+  'https://edgework.ai/api/v1/r2/distributed-inference/models';
 const FILES = [
   'qwen35-4b-uncensored-q4km.knot',
   'qwen35-4b-uncensored-tokenizer.gguf',
