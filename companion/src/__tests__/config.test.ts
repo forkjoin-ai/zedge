@@ -49,7 +49,7 @@ describe('Zedge Config', () => {
     expect(config.babelfish).toHaveProperty('requirePreviewForInPlaceRewrite');
   });
 
-  test('default preferred model is rwkv7-mini SSM CF skymesh', async () => {
+  test('default preferred model is Ken, the offline corpus lane', async () => {
     const tempHome = mkdtempSync(join(tmpdir(), 'zedge-default-model-test-'));
     mkdirSync(join(tempHome, '.edgework'), { recursive: true });
     const configModulePath = fileURLToPath(
@@ -81,7 +81,7 @@ describe('Zedge Config', () => {
       preferredModel: string;
       cloudRunDirect: boolean;
     };
-    expect(config.preferredModel).toBe('rwkv7-mini');
+    expect(config.preferredModel).toBe('ken');
     expect(config.cloudRunDirect).toBe(true);
   });
 
@@ -144,7 +144,7 @@ describe('Zedge Config', () => {
       after: string;
     };
     // Before the migration is recorded, neither stale artifact wins.
-    expect(before).toBe('rwkv7-mini');
+    expect(before).toBe('ken');
     // After it is recorded the guard is inert, and the pin is honoured again —
     // which is what keeps a LATER deliberate pick of an old model working.
     expect(after).toBe('mistral-7b');

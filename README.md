@@ -48,7 +48,9 @@ pnpm install
 pnpm run zedge:launch-agent:install
 ```
 
-That registers a launch agent with **KeepAlive**, so the sidecar comes back after reboots and you do not need to remember commands. The launch agent defaults to **`rwkv7-mini`** (SSM on CF skymesh) — companion HTTP may autospawn; a local fat-station does not. Override with `ZEDGE_MOONSHINE_MODEL` in the plist or env.
+That registers a launch agent with **KeepAlive**, so the sidecar comes back after reboots and you do not need to remember commands. The launch agent defaults to **`ken`** (offline corpus-first model) — it answers a question-shaped turn from the verified wiki/Lean/code corpus before any model runs, then escalates a confession to the next tier. `ken-strict` returns the confession instead and is the measurement lane. Override with `ZEDGE_MOONSHINE_MODEL` in the plist or env.
+
+Ken runs from the monorepo's `.bin/ken` and its corpus; when that binary or corpus is absent the tier reports an error and the request falls through to the model ladder unchanged. `ZEDGE_KEN=0` turns the tier off. See [docs/KEN_MODEL.md](./docs/KEN_MODEL.md).
 
 **Then in Zed:** the companion **auto-configures** Zedge at startup:
 

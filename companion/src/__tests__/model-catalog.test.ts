@@ -1,5 +1,8 @@
 import { describe, expect, test } from '@a0n/gnosis/test';
 import {
+  DEFAULT_ZEDGE_PREFERRED_MODEL_ID,
+  KEN_MODEL_ID,
+  KEN_STRICT_MODEL_ID,
   buildZedAvailableModels,
   getKnownZedgeModel,
   getKnownZedgeModels,
@@ -163,5 +166,31 @@ describe('Zedge model catalog', () => {
     const models = buildZedAvailableModels(['codestral', 'codestral-22b']);
 
     expect(models.map((model) => model.name)).toEqual(['codestral-22b']);
+  });
+
+  test('Ken is the shipped default and is a local catalog model', () => {
+    expect(DEFAULT_ZEDGE_PREFERRED_MODEL_ID).toBe(KEN_MODEL_ID);
+    const ken = getKnownZedgeModel(KEN_MODEL_ID);
+    expect(ken?.displayName).toContain('Ken');
+    expect(ken?.maxTokens).toBe(32768);
+    // Ken is local and offline; it must never be routed to the mesh lane.
+    expect(isForkjoinTierModel(KEN_MODEL_ID)).toBe(false);
+    expect(isExactSkymeshModel(KEN_MODEL_ID)).toBe(false);
+    expect(isFallbackSelectableModel(KEN_MODEL_ID)).toBe(true);
+    expect(getKnownZedgeModels().some((entry) => entry.id === KEN_MODEL_ID)).toBe(
+      true
+    );
+  });
+
+  test('Ken advertises tool calling and strict Ken stays selectable', () => {
+    const models = buildZedAvailableModels([KEN_MODEL_ID, KEN_STRICT_MODEL_ID]);
+    expect(models.map((model) => model.name)).toEqual([
+      KEN_MODEL_ID,
+      KEN_STRICT_MODEL_ID,
+    ]);
+    for (const model of models) {
+      expect(model.capabilities?.tools).toBe(true);
+      expect(model.capabilities?.chat_completions).toBe(true);
+    }
   });
 });

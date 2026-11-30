@@ -39,6 +39,13 @@ export interface ZedAvailableModel {
 }
 
 export const DEFAULT_ZEDGE_MODEL_ID = 'gnosis-local';
+/**
+ * Ken: the offline, corpus-first model. It answers from the verified corpus
+ * (wiki, Lean, code witnesses, arithmetic) before any model runs. A `ken`
+ * confession escalates to the next tier; `ken-strict` returns the confession.
+ */
+export const KEN_MODEL_ID = 'ken';
+export const KEN_STRICT_MODEL_ID = 'ken-strict';
 export const CODESTRAL_ZEDGE_MODEL_ID = 'codestral-22b';
 export const QWEN3_CODER_NEXT_MODEL_ID = 'qwen3-coder-next';
 export const MUSE_GLIMMER_MODEL_ID = 'muse-glimmer-30b-3';
@@ -46,7 +53,7 @@ export const QWEN_UNCENSORED_27B_MODEL_ID = 'qwen-uncensored-27b';
 export const QWEN35_4B_UNCENSORED_MODEL_ID = 'qwen35-4b-uncensored';
 /** SSM on CF skymesh (`apps/ssm-mini` via skymesh.forkjoin.ai). Not a local fat-station. */
 export const RWKV7_MINI_MODEL_ID = 'rwkv7-mini';
-export const DEFAULT_ZEDGE_PREFERRED_MODEL_ID = RWKV7_MINI_MODEL_ID;
+export const DEFAULT_ZEDGE_PREFERRED_MODEL_ID = KEN_MODEL_ID;
 
 /**
  * Model ids that HAVE BEEN the shipped default at some point.
@@ -78,6 +85,10 @@ export const DEFAULT_ZEDGE_PREFERRED_MODEL_ID = RWKV7_MINI_MODEL_ID;
 const SUPERSEDED_DEFAULT_MODEL_IDS = new Set<string>([
   'mistral-7b',
   DEFAULT_ZEDGE_MODEL_ID,
+  // rwkv7-mini was the shipped default immediately before Ken. It stays
+  // selectable on its own (it has an exact-skymesh lane), but a pin that the
+  // product placed must migrate to the current default.
+  RWKV7_MINI_MODEL_ID,
 ]);
 
 /**
@@ -108,6 +119,22 @@ export function normalizeZedgeModelId(modelId: string): string {
 }
 
 const KNOWN_ZEDGE_MODELS: KnownZedgeModel[] = [
+  {
+    // Offline and deterministic: answers from the verified corpus before any
+    // model runs, then escalates a confession down the ladder. 32k context is
+    // what the companion advertises to Zed; the answer path itself is unbounded.
+    id: KEN_MODEL_ID,
+    displayName: 'Ken (offline corpus, escalates)',
+    maxTokens: 32768,
+    ownedBy: 'gnosis',
+  },
+  {
+    // The measurement lane: never escalates, so a confession is the answer.
+    id: KEN_STRICT_MODEL_ID,
+    displayName: 'Ken Strict (corpus only, no escalation)',
+    maxTokens: 32768,
+    ownedBy: 'gnosis',
+  },
   {
     id: RWKV7_MINI_MODEL_ID,
     displayName: 'RWKV-7 Mini (SSM CF skymesh)',
@@ -546,6 +573,21 @@ export function buildZedAvailableModels(
     ) {
       model.capabilities = {
         tools: false,
+        images: false,
+        parallel_tool_calls: false,
+        prompt_cache_key: false,
+        chat_completions: true,
+        interleaved_reasoning: false,
+        max_tokens_parameter: true,
+      };
+    }
+    // Ken is tooling-capable in a stricter sense than a chat model: it emits a
+    // call only for a declared read-only capability whose arguments it can copy
+    // out of the question, and it escalates every other turn. Advertise tools so
+    // the agent surface offers them.
+    if (normalizedId === KEN_MODEL_ID || normalizedId === KEN_STRICT_MODEL_ID) {
+      model.capabilities = {
+        tools: true,
         images: false,
         parallel_tool_calls: false,
         prompt_cache_key: false,

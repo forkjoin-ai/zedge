@@ -15,8 +15,9 @@ pnpm run zedge:launch-agent:install
 This also:
 - Auto-configures Zed `settings.json` (`api_url` + model catalog) at `~/.config/zed/settings.json`.
 - Stores the placeholder API key `zedge-local` in the macOS Keychain / `ZEDGE_API_KEY` (Zed ignores `settings.json` `api_key` for `openai_compatible` providers).
-- Defaults to `rwkv7-mini` (SSM on CF skymesh). Companion HTTP may autospawn; a local fat-station does not. Override with `ZEDGE_MOONSHINE_MODEL`.
-- **Sign in once for that default model.** `rwkv7-mini` is served by the mesh and billed through Edgework: run `a0 edgework login` (writes `~/.edgework/api-key`). With no credential the relay answers `429 Free-tier request cap reached` — that is the anonymous tier, not a missing model. The companion resolves the key per request, so a fresh login applies to the next completion without a restart.
+- Defaults to `ken` (offline corpus-first model). A question-shaped turn is answered from the verified corpus before any model runs; a confession escalates to the next tier. `ken-strict` never escalates. Override with `ZEDGE_MOONSHINE_MODEL`.
+- Ken needs `.bin/ken` and the wiki/Lean corpus in this checkout. Run `a0 run gnosis-ken:install:bin` to build it. If it is absent the tier reports an error and the request falls through to the model ladder; `ZEDGE_KEN=0` disables it.
+- **If you switch back to `rwkv7-mini` or another mesh model, sign in once.** Mesh models are billed through Edgework: run `a0 edgework login` (writes `~/.edgework/api-key`). With no credential the relay answers `429 Free-tier request cap reached` — that is the anonymous tier, not a missing model. The companion resolves the key per request, so a fresh login applies to the next completion without a restart.
 
 Lost inside Zed? Run the slash command **`/edge-setup`** for the same steps, copy-paste friendly.
 

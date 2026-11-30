@@ -43,6 +43,20 @@ import {
   moonshinePrefillHeaders,
   zedgePrefillTelemetryHeaders,
 } from './prefill-window.ts';
+import {
+  askKen,
+  isKenEnabled,
+  isKenModel,
+  isKenStrictModel,
+  kenAvailability,
+  kenConfessionText,
+  kenQuestionShaped,
+  kenSpeakText,
+  type KenConfessReply,
+  type KenSpeakReply,
+  type KenToolCallReply,
+  type KenToolSpec,
+} from './ken-bridge.ts';
 
 // --- Inference log file + in-memory ring buffer ---
 const __inference_dirname = dirname(fileURLToPath(import.meta.url));
@@ -186,6 +200,8 @@ export interface ModelInfo {
 const REMOTE_EMBEDDING_MODELS = new Set(['text-embedding-3-small']);
 
 export type InferenceTier =
+  /** Ken, the offline corpus-first model: answers before any model runs. */
+  | 'ken'
   | 'skymesh'
   /** The SSM relay at skymesh.forkjoin.ai. Distinct from `skymesh`, which is the cache teleport. */
   | 'skymesh-relay'
@@ -1578,6 +1594,331 @@ function createJsonChatCompletionResponse(
       ...(options.headers ?? {}),
     },
   });
+}
+
+// ── Ken: the offline corpus-first tier ───────────────────────────────────────
+//
+// Ken answers before any model runs. It is consulted for question-shaped turns
+// only; everything else (a coding instruction, a multi-turn follow-up, a tool
+// result) goes straight to the ladder, because Ken has no passage for it. A
+// `ken` confession escalates silently; `ken-strict` returns the confession
+// itself, which is the honest oracle for a measurement run.
+
+function lastUserText(messages: Array<{ role: string; content: unknown }>): string {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const message = messages[i];
+    if (message?.role !== 'user') continue;
+    if (typeof message.content === 'string') return message.content;
+    if (Array.isArray(message.content)) {
+      return message.content
+        .map((part) =>
+          part && typeof part === 'object' && 'text' in part
+            ? String((part as { text?: unknown }).text ?? '')
+            : '',
+        )
+        .join('\n');
+    }
+    return '';
+  }
+  return '';
+}
+
+function kenHeaders(
+  verdict: 'speak' | 'confess' | 'tool_call' | 'escalated',
+  extra: Record<string, string> = {},
+): Record<string, string> {
+  return { 'X-Zedge-Tier': 'ken', 'X-Zedge-Ken': verdict, ...extra };
+}
+
+function kenJsonContentResponse(
+  model: string,
+  content: string,
+  headers: Record<string, string>,
+): Response {
+  return createJsonChatCompletionResponse(model, content, {
+    id: `chatcmpl-ken-${Date.now()}`,
+    headers,
+  });
+}
+
+function kenSseContentResponse(
+  model: string,
+  content: string,
+  headers: Record<string, string>,
+): Response {
+  const id = `chatcmpl-ken-${Date.now()}`;
+  const created = Math.floor(Date.now() / 1000);
+  const chunk = (delta: Record<string, unknown>, finish: string | null = null) =>
+    `data: ${JSON.stringify({
+      id,
+      object: 'chat.completion.chunk',
+      created,
+      model,
+      choices: [{ index: 0, delta, finish_reason: finish }],
+    })}\n\n`;
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(chunk({ role: 'assistant', content: '' })));
+      if (content.length > 0) {
+        controller.enqueue(encoder.encode(chunk({ content })));
+      }
+      controller.enqueue(encoder.encode(chunk({}, 'stop')));
+      controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+      controller.close();
+    },
+  });
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      'Access-Control-Allow-Origin': '*',
+      ...headers,
+    },
+  });
+}
+
+function kenToolCallResponse(
+  model: string,
+  call: KenToolCallReply,
+  stream: boolean,
+  headers: Record<string, string>,
+): Response {
+  const id = `chatcmpl-ken-${Date.now()}`;
+  const callId = `call_ken_${call.tool}_${Date.now()}`;
+  const args = JSON.stringify(call.arguments);
+  if (!stream) {
+    return new Response(
+      JSON.stringify({
+        id,
+        object: 'chat.completion',
+        created: Math.floor(Date.now() / 1000),
+        model,
+        choices: [
+          {
+            index: 0,
+            message: {
+              role: 'assistant',
+              content: null,
+              tool_calls: [
+                {
+                  id: callId,
+                  type: 'function',
+                  function: { name: call.tool, arguments: args },
+                },
+              ],
+            },
+            finish_reason: 'tool_calls',
+          },
+        ],
+        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+      }),
+      { headers: { 'Content-Type': 'application/json', ...headers } },
+    );
+  }
+  const created = Math.floor(Date.now() / 1000);
+  const chunk = (delta: Record<string, unknown>, finish: string | null = null) =>
+    `data: ${JSON.stringify({
+      id,
+      object: 'chat.completion.chunk',
+      created,
+      model,
+      choices: [{ index: 0, delta, finish_reason: finish }],
+    })}\n\n`;
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(chunk({ role: 'assistant', content: '' })));
+      controller.enqueue(
+        encoder.encode(
+          chunk({
+            tool_calls: [
+              {
+                index: 0,
+                id: callId,
+                type: 'function',
+                function: { name: call.tool, arguments: args },
+              },
+            ],
+          }),
+        ),
+      );
+      controller.enqueue(encoder.encode(chunk({}, 'tool_calls')));
+      controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+      controller.close();
+    },
+  });
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      'Access-Control-Allow-Origin': '*',
+      ...headers,
+    },
+  });
+}
+
+/**
+ * The Ken tier. Returns null to hand the turn to the ladder (a `ken`
+ * confession, a non-question, or an unavailable binary).
+ */
+async function tryKenTier(
+  request: ChatCompletionRequest,
+  attempts: TierAttempt[],
+): Promise<TierResult | null> {
+  if (!isKenModel(request.model)) return null;
+  if (!isKenEnabled()) {
+    attempts.push({ tier: 'ken', status: 'skipped', ms: 0, detail: 'disabled (ZEDGE_KEN=0)' });
+    return null;
+  }
+  const availability = kenAvailability();
+  if (!availability.available) {
+    attempts.push({
+      tier: 'ken',
+      status: 'error',
+      ms: 0,
+      detail: availability.reason ?? 'unavailable',
+    });
+    logInference(`[ken] unavailable: ${availability.reason ?? 'unknown'}`);
+    return null;
+  }
+
+  const messages = request.messages as unknown as Array<{ role: string; content: unknown }>;
+  const question = lastUserText(messages).trim();
+  const shaped = kenQuestionShaped(messages);
+  const tools = Array.isArray(request.tools) ? (request.tools as KenToolSpec[]) : [];
+  const stream = request.stream === true;
+  const t0 = performance.now();
+
+  // Tool selection comes first: a question that names a capability is asking
+  // the world, not the corpus. A decline then falls through to the corpus ask.
+  if (shaped && tools.length > 0) {
+    const plan = await askKen(question, {
+      tools,
+      toolCall: true,
+      timeoutMs: 10_000,
+    });
+    if (plan && plan.schema === 'ken.toolcall.v1' && plan.verdict === 'call') {
+      const ms = performance.now() - t0;
+      attempts.push({ tier: 'ken', status: 'ok', ms, detail: `tool_call:${plan.tool}` });
+      logInference(
+        `model=${request.model} tier=ken status=ok kind=tool_call tool=${plan.tool} axis=${plan.axis} ms=${ms}`,
+      );
+      const headers = kenHeaders('tool_call', {
+        'X-Zedge-Ken-Tool': plan.tool,
+        'X-Zedge-Ken-Axis': plan.axis,
+      });
+      return {
+        tier: 'ken',
+        response: kenToolCallResponse(request.model, plan, stream, headers),
+        upstreamHeaders: headers,
+        attempts,
+      };
+    }
+  }
+
+  // A question Ken cannot answer from R: the strict lane says so, the default
+  // lane hands the turn to the model instead of faking an answer.
+  if (!shaped) {
+    if (isKenStrictModel(request.model)) {
+      const ms = performance.now() - t0;
+      attempts.push({ tier: 'ken', status: 'ok', ms, detail: 'confess:not-question-shaped' });
+      const confession = kenConfessionText({
+        schema: 'ken.reply.v1',
+        query: question,
+        verdict: 'confess',
+        reason: 'decline',
+        horizon: 'the turn is not a single question; Ken had no passage for it',
+        toll: { chambers: 0, admitted: 0, bules: 0 },
+      } as KenConfessReply);
+      const headers = kenHeaders('confess');
+      return {
+        tier: 'ken',
+        response: stream
+          ? kenSseContentResponse(request.model, confession, headers)
+          : kenJsonContentResponse(request.model, confession, headers),
+        upstreamHeaders: headers,
+        attempts,
+      };
+    }
+    attempts.push({
+      tier: 'ken',
+      status: 'skipped',
+      ms: performance.now() - t0,
+      detail: 'not a single question-shaped turn',
+    });
+    return null;
+  }
+
+  const reply = await askKen(question, {
+    timeoutMs: 25_000,
+    noCache: false,
+  });
+  const ms = performance.now() - t0;
+  if (!reply || reply.schema !== 'ken.reply.v1') {
+    attempts.push({ tier: 'ken', status: 'error', ms, detail: 'no reply' });
+    logInference(`[ken] no reply for model=${request.model}`);
+    return null;
+  }
+
+  const tollHeader = {
+    'X-Zedge-Ken-Bules': String(reply.toll?.bules ?? 0),
+    'X-Zedge-Ken-Cache': reply.cache ?? 'miss',
+  };
+
+  if (reply.verdict === 'speak') {
+    const speak = reply as KenSpeakReply;
+    const content = kenSpeakText(speak);
+    attempts.push({ tier: 'ken', status: 'ok', ms, detail: `speak:${speak.source}` });
+    logInference(
+      `model=${request.model} tier=ken status=ok kind=speak source=${speak.source} cache=${speak.cache ?? 'miss'} ms=${ms}`,
+    );
+    const headers = kenHeaders('speak', {
+      'X-Zedge-Ken-Source': speak.source,
+      ...tollHeader,
+    });
+    return {
+      tier: 'ken',
+      response: stream
+        ? kenSseContentResponse(request.model, content, headers)
+        : kenJsonContentResponse(request.model, content, headers),
+      upstreamHeaders: headers,
+      attempts,
+    };
+  }
+
+  const confess = reply as KenConfessReply;
+  const content = kenConfessionText(confess);
+  if (isKenStrictModel(request.model)) {
+    attempts.push({ tier: 'ken', status: 'ok', ms, detail: `confess:${confess.reason}` });
+    logInference(
+      `model=${request.model} tier=ken status=ok kind=confess reason=${confess.reason} ms=${ms}`,
+    );
+    const headers = kenHeaders('confess', tollHeader);
+    return {
+      tier: 'ken',
+      response: stream
+        ? kenSseContentResponse(request.model, content, headers)
+        : kenJsonContentResponse(request.model, content, headers),
+      upstreamHeaders: headers,
+      attempts,
+    };
+  }
+
+  // Escalation is the remaining arm: Ken says what it could not settle, the
+  // model gets the turn, and the chain is recorded.
+  attempts.push({
+    tier: 'ken',
+    status: 'skipped',
+    ms,
+    detail: `confess:${confess.reason}`,
+  });
+  logInference(
+    `model=${request.model} tier=ken status=skipped kind=confess reason=${confess.reason} bules=${confess.toll?.bules ?? 0} → escalate`,
+  );
+  return null;
 }
 
 async function collapseEdgeStreamingResponse(
@@ -3555,6 +3896,14 @@ export async function infer(
       request.stream ?? false
     } msgs=${request.messages.length} last="${msgPreview}"`
   );
+
+  // Tier -2: Ken. The offline corpus-first lane answers a question-shaped turn
+  // before any model runs; a confession escalates (or is the answer, for
+  // `ken-strict`). It is offline, so it is always safe to try first.
+  {
+    const kenResult = await tryKenTier(request, attempts);
+    if (kenResult) return kenResult;
+  }
 
   // Tier -1: Skymesh global cache-key teleportation (default-on).
   // On verified hit: returns cached answer with zero inference (geodesicLength=0).

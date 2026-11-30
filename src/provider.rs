@@ -22,6 +22,18 @@ pub struct ZedgeModel {
 /// the container is running, so this list is only the offline fallback surface.
 pub const MODELS: &[ZedgeModel] = &[
     ZedgeModel {
+        id: "ken",
+        display_name: "Ken (offline corpus, escalates)",
+        // Ken answers a question-shaped turn from the verified corpus before
+        // any model runs, then escalates a confession to the ladder below.
+        max_tokens: 32768,
+    },
+    ZedgeModel {
+        id: "ken-strict",
+        display_name: "Ken Strict (corpus only, no escalation)",
+        max_tokens: 32768,
+    },
+    ZedgeModel {
         id: "gnosis-local",
         display_name: "Gnosis Local (Moonshine)",
         // This is the model's CONTEXT window as Zed sees it (zed_extension_api
