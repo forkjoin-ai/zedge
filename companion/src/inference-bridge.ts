@@ -48,6 +48,7 @@ import {
   isKenEnabled,
   isKenModel,
   isKenStrictModel,
+  kenAmbientRefs,
   kenAvailability,
   kenConfessionText,
   kenQuestionShaped,
@@ -1788,6 +1789,9 @@ async function tryKenTier(
   const messages = request.messages as unknown as Array<{ role: string; content: unknown }>;
   const question = lastUserText(messages).trim();
   const shaped = kenQuestionShaped(messages);
+  // The editor's ambient context: an `@reference` in a system prompt, an
+  // earlier turn, or a pasted diagnostic. Sent as spans, not as prose.
+  const refs = kenAmbientRefs(messages);
   const tools = Array.isArray(request.tools) ? (request.tools as KenToolSpec[]) : [];
   const stream = request.stream === true;
   const t0 = performance.now();
@@ -1799,6 +1803,7 @@ async function tryKenTier(
       tools,
       toolCall: true,
       timeoutMs: 10_000,
+      refs,
     });
     if (plan && plan.schema === 'ken.toolcall.v1' && plan.verdict === 'call') {
       const ms = performance.now() - t0;
@@ -1855,6 +1860,7 @@ async function tryKenTier(
   const reply = await askKen(question, {
     timeoutMs: 25_000,
     noCache: false,
+    refs,
   });
   const ms = performance.now() - t0;
   if (!reply || reply.schema !== 'ken.reply.v1') {

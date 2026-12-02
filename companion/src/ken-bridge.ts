@@ -129,6 +129,10 @@ export interface KenAskOptions {
   timeoutMs?: number;
   /** Bypass the thought cache (measurement runs). */
   noCache?: boolean;
+  /** Spans the editor already knows; sent out of band (`--serve` `refs`). */
+  refs?: string[];
+  /** Base for relative refs, inside Ken's root (the editor workspace). */
+  cwd?: string;
 }
 
 export interface KenAvailability {
@@ -386,6 +390,8 @@ export async function askKen(
     payload.mode = 'tool-call';
   }
   if (options.noCache) payload.no_cache = true;
+  if (options.refs && options.refs.length > 0) payload.refs = options.refs.slice(0, 8);
+  if (options.cwd) payload.cwd = options.cwd;
   const timeoutMs = options.timeoutMs ?? 25_000;
   try {
     const residentClient = getResident(availability.binary, availability.root);
@@ -404,47 +410,92 @@ export async function askKen(
   }
 }
 
+/** The text of one chat message, whether it is a string or typed parts. */
+function messageText(message: { content: unknown }): string {
+  if (typeof message.content === 'string') return message.content;
+  if (Array.isArray(message.content)) {
+    return message.content
+      .map((part) =>
+        part && typeof part === 'object' && 'text' in part
+          ? String((part as { text?: unknown }).text ?? '')
+          : '',
+      )
+      .join('\n');
+  }
+  return '';
+}
+
+/** One path-shaped `@reference` in a turn, or undefined. */
+function referenceToken(raw: string): string | undefined {
+  const t = raw
+    .replace(/^[([{"'`]+/, '')
+    .replace(/[)\]}",;?!.`]+$/, '');
+  if (!t.startsWith('@')) return undefined;
+  const ref = t.slice(1).replace(/[.,;]+$/, '');
+  const base = ref.split(/[:#]/)[0];
+  // An email or a mention (`@team@example.com`, `@alice`) is not a file.
+  if (!base || base.includes('@')) return undefined;
+  const hasExtension = /\.[A-Za-z0-9]{1,8}$/.test(base);
+  if (!base.includes('/') && !hasExtension) return undefined;
+  return ref;
+}
+
+/** Does the turn point at material (an `@path` or a fenced block)? */
+export function kenPointedAtMaterial(text: string): boolean {
+  if (text.includes('```')) return true;
+  return text.split(/\s+/).some((raw) => referenceToken(raw) !== undefined);
+}
+
+/**
+ * References the editor already holds. A system prompt, an earlier turn, or a
+ * pasted diagnostic may name the file the last question is about; sending them
+ * as `refs` gives Ken the bytes without rewriting the question. Deduped, capped
+ * at the resolver's budget, and never a bare `@name` handle (an email or a
+ * mention is not a file).
+ */
+export function kenAmbientRefs(
+  messages: Array<{ role: string; content: unknown }>,
+): string[] {
+  const out: string[] = [];
+  for (const message of messages) {
+    for (const raw of messageText(message).split(/\s+/)) {
+      const ref = referenceToken(raw);
+      if (ref && !out.includes(ref) && out.length < 8) out.push(ref);
+    }
+  }
+  return out;
+}
+
 /**
  * Deterministic question-shape gate. Ken answers a question, not a task
- * instruction or a code block, so the lane is consulted only for turns that
- * look like questions. Everything else goes straight to the model ladder.
- *
- * The rules are deliberately conservative: a false skip costs one model call,
- * while a false hit answers a coding request from the wiki corpus.
+ * instruction. Ambient context no longer disqualifies a turn: earlier messages
+ * are passed to Ken as `refs` (`kenAmbientRefs`), and only the last user turn is
+ * judged. A turn that points at material (`@path`, a fenced block) may carry
+ * code and be longer; a plain chat turn must still be a short question.
  */
 export function kenQuestionShaped(
   messages: Array<{ role: string; content: unknown }>,
 ): boolean {
+  const lastUser = [...messages].reverse().find((message) => message.role === 'user');
+  if (!lastUser) return false;
+  const text = messageText(lastUser).trim();
+  if (text.length < 3) return false;
+  const pointed = kenPointedAtMaterial(text);
+  // A conversation is only Ken's when it carries material. A bare follow-up
+  // ("and why?") refers to a passage Ken was not given, so it stays a model turn.
   const nonSystem = messages.filter((message) => message.role !== 'system');
-  // A follow-up ("and why?") needs the passage Ken was not given. One turn only.
-  if (nonSystem.length !== 1) return false;
-  const message = nonSystem[0];
-  if (message.role !== 'user') return false;
-  const content =
-    typeof message.content === 'string'
-      ? message.content
-      : Array.isArray(message.content)
-        ? message.content
-            .map((part) =>
-              part && typeof part === 'object' && 'text' in part
-                ? String((part as { text?: unknown }).text ?? '')
-                : '',
-            )
-            .join('\n')
-        : '';
-  const text = content.trim();
-  if (text.length < 3 || text.length > 400) return false;
-  if (text.includes('```')) return false;
-  const lower = text.toLowerCase();
-  // Task-shaped instructions are the model lane's job.
-  if (
-    /^(you are|act as|write|implement|refactor|fix|create|add|remove|update|delete|install|run|build|deploy|commit|push|review|summarize this|translate)\b/.test(
-      lower,
-    )
-  ) {
+  if (nonSystem.length !== 1 && !pointed && kenAmbientRefs(messages).length === 0) {
     return false;
   }
-  if (lower.includes('diff --git') || lower.includes('function ') || lower.includes('import ')) {
+  const limit = pointed ? 16 * 1024 : 400;
+  if (text.length > limit) return false;
+  const lower = text.toLowerCase();
+  // Task-shaped instructions are the model lane's job, unless the caller
+  // pointed at material ("review @src/lib.rs") and asked a lookup.
+  if (!pointed && /^(you are|act as|write|implement|refactor|fix|create|add|remove|update|delete|install|run|build|deploy|commit|push|review|summarize this|translate)\b/.test(lower)) {
+    return false;
+  }
+  if (!pointed && (lower.includes('diff --git') || lower.includes('function ') || lower.includes('import '))) {
     return false;
   }
   const questionWord =
@@ -453,7 +504,13 @@ export function kenQuestionShaped(
     );
   const hasQuestionMark = text.endsWith('?');
   const namesALookup = /\b(where is|where's|where are|find|locate|search for)\b/.test(lower);
-  return questionWord || hasQuestionMark || namesALookup;
+  const shaped = questionWord || hasQuestionMark || namesALookup;
+  if (pointed && !shaped) {
+    // A material turn may also be an instruction: "read @x", "explain @x", or
+    // just the reference itself.
+    return text.startsWith('@') || /^(explain|read|show|open|summarize|summarise|review)\b/.test(lower);
+  }
+  return shaped;
 }
 
 /** Renders a confession honestly: reason first, then the horizon it reached. */
