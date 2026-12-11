@@ -110,7 +110,7 @@ a = "Run the slash command /edge-setup — same setup steps, copy-paste friendly
 
 [site.footer]
 quote = "The fair brag is architectural honesty: the extension is real, the sidecar is real, and the inference path stays close to the machine you control."
-license = "MIT"
+license = "MPL-2.0"
 copyright = "© 2026 forkjoin-ai · AFFECTIVELY"
 
 [[site.footer.column]]
