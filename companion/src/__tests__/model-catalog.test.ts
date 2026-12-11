@@ -2,6 +2,7 @@ import { describe, expect, test } from '@a0n/gnosis/test';
 import {
   DEFAULT_ZEDGE_PREFERRED_MODEL_ID,
   KEN_MODEL_ID,
+  MINICPM5_MODEL_ID,
   KEN_STRICT_MODEL_ID,
   buildZedAvailableModels,
   getKnownZedgeModel,
@@ -14,6 +15,16 @@ import {
 } from '../model-catalog.ts';
 
 describe('Zedge model catalog', () => {
+  test('MiniCPM5 is a candidate forkjoin-tier model with its ceiling stated', () => {
+    const model = getKnownZedgeModel(MINICPM5_MODEL_ID);
+    expect(model).toBeDefined();
+    expect(model?.forkjoinTier).toBe(true);
+    expect(model?.availability).toBe('candidate');
+    // The reason must carry the measured number, not a generic "pending".
+    expect(model?.unavailableReason).toContain('0.3-1.2 tok/s');
+    expect(isForkjoinTierModel(MINICPM5_MODEL_ID)).toBe(true);
+  });
+
   test('marks RWKV-7 Mini text-only so Zed terminates plain responses', () => {
     const model = buildZedAvailableModels(['rwkv7-mini'])[0];
     expect(model?.capabilities).toEqual({

@@ -53,6 +53,14 @@ export const QWEN_UNCENSORED_27B_MODEL_ID = 'qwen-uncensored-27b';
 export const QWEN35_4B_UNCENSORED_MODEL_ID = 'qwen35-4b-uncensored';
 /** SSM on CF skymesh (`apps/ssm-mini` via skymesh.forkjoin.ai). Not a local fat-station. */
 export const RWKV7_MINI_MODEL_ID = 'rwkv7-mini';
+/**
+ * The 15B A2.5B MoE knot. Served by the desktop fat-station on
+ * minicpm5.forkjoin.ai; the same artifact the browser engine now has a MoE
+ * decode step for. Kept a CANDIDATE until the picker can state its measured
+ * ceiling (0.3-1.2 tok/s on a phone, bandwidth-bound) instead of implying it is
+ * a local model.
+ */
+export const MINICPM5_MODEL_ID = 'minicpm5-15b-a2.5b';
 export const DEFAULT_ZEDGE_PREFERRED_MODEL_ID = KEN_MODEL_ID;
 
 /**
@@ -134,6 +142,16 @@ const KNOWN_ZEDGE_MODELS: KnownZedgeModel[] = [
     displayName: 'Ken Strict (corpus only, no escalation)',
     maxTokens: 32768,
     ownedBy: 'gnosis',
+  },
+  {
+    id: MINICPM5_MODEL_ID,
+    displayName: 'MiniCPM5 15B A2.5B (station knot, MoE)',
+    maxTokens: 8192,
+    ownedBy: 'gnosis',
+    availability: 'candidate',
+    unavailableReason:
+      'Station lane is verified (argmax 8181 " Paris", 3.71 tok/s warm decode); the browser-worker proof is being recorded, and the measured phone ceiling is 0.3-1.2 tok/s because ~1.7 GB of active weights must stream per token.',
+    forkjoinTier: true,
   },
   {
     id: RWKV7_MINI_MODEL_ID,
