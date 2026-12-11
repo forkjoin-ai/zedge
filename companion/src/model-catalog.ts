@@ -148,9 +148,10 @@ const KNOWN_ZEDGE_MODELS: KnownZedgeModel[] = [
     displayName: 'MiniCPM5 15B A2.5B (station knot, MoE)',
     maxTokens: 8192,
     ownedBy: 'gnosis',
-    availability: 'candidate',
-    unavailableReason:
-      'Both lanes are proven (argmax 8181 " Paris"): the station decodes at 3.71 tok/s, and the browser engine now executes the MoE at 8.8-9.8 s/token (~0.11 tok/s) streaming 971 MB/step. Selectable once this instance\'s ZEDGE_FAT_STATION_URL points at minicpm5.forkjoin.ai; a phone streams ~1 GB/token and cannot hold the knot.',
+    // SELECTABLE. Both lanes are proven (argmax 8181 " Paris"): the station decodes
+    // at 3.71 tok/s and the browser engine executes the MoE. Routing is per model
+    // (`MODEL_FORKJOIN_BASE_URLS`), so the picker cannot send it to a shim that
+    // does not hold 9.1 GB.
     forkjoinTier: true,
   },
   {

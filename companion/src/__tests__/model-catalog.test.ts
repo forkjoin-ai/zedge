@@ -15,15 +15,27 @@ import {
 } from '../model-catalog.ts';
 
 describe('Zedge model catalog', () => {
-  test('MiniCPM5 is a candidate forkjoin-tier model with its ceiling stated', () => {
+  test('MiniCPM5 is a selectable forkjoin-tier model with per-model routing', () => {
     const model = getKnownZedgeModel(MINICPM5_MODEL_ID);
     expect(model).toBeDefined();
     expect(model?.forkjoinTier).toBe(true);
-    expect(model?.availability).toBe('candidate');
-    // The reason must carry the measured number, not a generic "pending".
-    expect(model?.unavailableReason).toContain('971 MB/step');
-    expect(model?.unavailableReason).toContain('8181');
+    // Selectable: the station lane is verified and routing is per model.
+    expect(model?.availability).toBeUndefined();
+    expect(model?.unavailableReason).toBeUndefined();
     expect(isForkjoinTierModel(MINICPM5_MODEL_ID)).toBe(true);
+    // Visible without an allowlist.
+    expect(getKnownZedgeModels().map((m) => m.id)).toContain(MINICPM5_MODEL_ID);
+  });
+
+  test('MiniCPM5 forks to its own station, not the default shim', async () => {
+    const { forkjoinBaseUrlForModel } = await import('../inference-bridge.ts');
+    expect(forkjoinBaseUrlForModel(MINICPM5_MODEL_ID)).toBe(
+      'https://minicpm5.forkjoin.ai'
+    );
+    // An unknown model keeps the operator's default.
+    expect(forkjoinBaseUrlForModel('gnosis-local')).not.toBe(
+      'https://minicpm5.forkjoin.ai'
+    );
   });
 
   test('marks RWKV-7 Mini text-only so Zed terminates plain responses', () => {

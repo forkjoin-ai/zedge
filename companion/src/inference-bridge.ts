@@ -819,6 +819,26 @@ function getForkjoinBaseUrl(): string {
   );
 }
 
+/**
+ * Per-model own-mesh endpoints.
+ *
+ * The forkjoin tier used ONE base URL for every model, so a model served by its
+ * own station could only be selectable if the operator pointed the shim at it —
+ * and then every other forkjoin model would dial that station too. MiniCPM5 is
+ * the first model with its own host, so routing is per model.
+ */
+export const MODEL_FORKJOIN_BASE_URLS: Readonly<Record<string, string>> = {
+  'minicpm5-15b-a2.5b': (
+    process.env.ZEDGE_MINICPM5_STATION_URL ?? 'https://minicpm5.forkjoin.ai'
+  ).replace(/\/+$/, ''),
+};
+
+/** The base URL the forkjoin tier should dial for THIS model. */
+export function forkjoinBaseUrlForModel(model: string): string {
+  const normalized = (model || '').trim().toLowerCase();
+  return MODEL_FORKJOIN_BASE_URLS[normalized] ?? getForkjoinBaseUrl();
+}
+
 /** An explicit own-mesh endpoint is an operator routing decision. */
 function hasExplicitForkjoinEndpoint(): boolean {
   return Boolean(
@@ -2139,7 +2159,7 @@ async function tryForkjoinDistributedInference(
     'forkjoin-chat',
     timeoutMs + FORKJOIN_BUSY_BUFFER_MS,
     async () => {
-      const url = `${getForkjoinBaseUrl()}/v1/chat/completions`;
+      const url = `${forkjoinBaseUrlForModel(request.model)}/v1/chat/completions`;
       const maxTokens = resolveMoonshineMaxTokens(request);
       const stream = request.stream ?? false;
       const messages = prepareMoonshineMessages(request.messages);
