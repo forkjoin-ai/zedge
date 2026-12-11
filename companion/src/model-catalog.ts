@@ -150,7 +150,7 @@ const KNOWN_ZEDGE_MODELS: KnownZedgeModel[] = [
     ownedBy: 'gnosis',
     availability: 'candidate',
     unavailableReason:
-      'Station lane is verified (argmax 8181 " Paris", 3.71 tok/s warm decode); the browser-worker proof is being recorded, and the measured phone ceiling is 0.3-1.2 tok/s because ~1.7 GB of active weights must stream per token.',
+      'Both lanes are proven (argmax 8181 " Paris"): the station decodes at 3.71 tok/s, and the browser engine now executes the MoE at 8.8-9.8 s/token (~0.11 tok/s) streaming 971 MB/step. Selectable once this instance\'s ZEDGE_FAT_STATION_URL points at minicpm5.forkjoin.ai; a phone streams ~1 GB/token and cannot hold the knot.',
     forkjoinTier: true,
   },
   {

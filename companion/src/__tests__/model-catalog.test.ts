@@ -21,7 +21,8 @@ describe('Zedge model catalog', () => {
     expect(model?.forkjoinTier).toBe(true);
     expect(model?.availability).toBe('candidate');
     // The reason must carry the measured number, not a generic "pending".
-    expect(model?.unavailableReason).toContain('0.3-1.2 tok/s');
+    expect(model?.unavailableReason).toContain('971 MB/step');
+    expect(model?.unavailableReason).toContain('8181');
     expect(isForkjoinTierModel(MINICPM5_MODEL_ID)).toBe(true);
   });
 
