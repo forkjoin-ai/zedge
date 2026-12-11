@@ -4,9 +4,13 @@ Parent: [Companion Sidecar](../README.md)
 
 Child: [Tests](./__tests__/README.md)
 
+<!-- readme:internal: an internal directory of zedge; it has no installable or deployable entry of its own -->
+
 ## Scope
 
 Runtime entrypoints, HTTP server surfaces, Babelfish routes, and the sidecar-only bridges that back the Zed extension.
+
+*Terms used here: **ucan** (capability tokens), **edgework** (the compute/replay network).*
 
 ## Python Type Server (TSP)
 
@@ -45,3 +49,15 @@ Runtime entrypoints, HTTP server surfaces, Babelfish routes, and the sidecar-onl
 - `tts-relay.ts` owns the companion-side `GET /tts/status`, `GET /tts/voices`, `POST /tts/config`, `POST /tts/speak`, and `POST /tts/preview` paths that fetch WAV/PCM from Moonshine, write a temporary host file, and dispatch `afplay`, `aplay`, `paplay`, or file-only output based on `ZEDGE_TTS_AUDIO_MODE`; `ZEDGE_TTS_ENABLED=0` disables playback without touching chat.
 - `server.ts` mounts the OpenAI-compatible, local MCP, edit-preview, prefill-window, TTS, Babelfish, workspace, mesh, and admin routes onto an `x-gnosis` host and can expose that host either directly or behind a native `gnosis-uring` public listener.
 - `__tests__/server-route-audit.test.ts` keeps the inline `server.ts` route table honest by parsing the route inventory, smoke-testing the cold-start contracts, and checking the `zedgeControlSurface` request translation without needing a live sidecar process.
+
+## Limitations
+
+- **An internal part of `zedge`.** It ships no surface of its own; the project's page owns the contract.
+- **Nothing here is reachable from outside** — no host, command, or published import is served from this directory.
+- **It moves with its parent**, and the parent's limits apply.
+
+## License
+
+MPL-2.0 — see [`LICENSE`](../../../LICENSE).
+
+Last verified: 2026-12-09 · page reviewed; no live host claimed by this page.

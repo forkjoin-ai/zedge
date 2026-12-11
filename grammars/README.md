@@ -26,3 +26,17 @@ Zed runs `git --git-dir grammars/gnosis/.git remote get-url origin` and refuses
 to reuse a directory whose origin does not match. The grammar therefore cannot
 be declared from this extension repository itself, and it must not be vendored
 here as plain tracked files.
+
+<!-- readme:internal: an internal directory of zedge; it has no installable or deployable entry of its own -->
+
+## Limitations
+
+- **An internal part of `zedge`.** It ships no surface of its own; the project's page owns the contract.
+- **Nothing here is reachable from outside** — no host, command, or published import is served from this directory.
+- **It moves with its parent**, and the parent's limits apply.
+
+## License
+
+MPL-2.0 — see [`LICENSE`](../../LICENSE).
+
+Last verified: 2026-12-09 · page reviewed; no live host claimed by this page.

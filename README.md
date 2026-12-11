@@ -9,7 +9,9 @@ Children:
 - [Scripts](./scripts/README.md)
 - [Snippets](./snippets/README.md)
 
-Zedge brings AI-assisted coding to [Zed](https://zed.dev) through a local extension and a local companion sidecar.
+Zedge brings AI-assisted coding to [Zed](https://zed.dev) through a local extension and a local companion sidecar. — `200` (observed 2026-12-09)
+
+*Terms used here: **gnosis** (the graph-first language and compiler).*
 
 The fair brag is architectural honesty: the extension is real, the sidecar is real, and the inference path is designed to stay close to the machine or network you control rather than disappearing into a generic hosted gateway.
 
@@ -308,3 +310,9 @@ It includes start, dev, build, and MCP entry points.
 ## Why This README Is Grounded
 
 Zedge does not need a giant architecture manifesto in the README. The strongest fair brag is that it already has both sides of the product: a Zed extension and a real local companion service.
+
+## License
+
+MPL-2.0 — see [`LICENSE`](../../LICENSE).
+
+Last verified: 2026-12-09 · `https://zed.dev` answered `200`.

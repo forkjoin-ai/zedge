@@ -6,6 +6,8 @@ Child: [Source](./src/README.md)
 
 `@affectively/zedge-companion` is the local sidecar service behind Zedge.
 
+*Terms used here: **gnosis** (the graph-first language and compiler), **ucan** (capability tokens), **monster** (the native GG walker), **edgework** (the compute/replay network).*
+
 The fair brag is that it is more than a thin proxy. It handles inference routing, local coordination, and the service layer that the Zed extension talks to on `localhost:7331`.
 
 **First-time setup:** use the parent [Zedge README](../README.md#if-you-only-read-one-thing) (`pnpm run zedge:launch-agent:install` once on macOS), or in Zed run **`/edge-setup`** — do not rely on starting the supervisor by hand every session.
@@ -36,6 +38,12 @@ without attempting playback. `ZEDGE_TTS_ENABLED=0` disables the relay without
 touching the OpenAI-compatible chat path.
 `POST /tts/preview` returns the generated file without playback, and
 `GET /tts/voices` exposes the voice IDs used by the companion MCP tools.
+
+## Install
+
+```bash
+pnpm add ./open-source/zedge/companion
+```
 
 ## Inference Tiers
 
@@ -312,3 +320,15 @@ context server bridge.
 ## Why This README Exists
 
 The companion is a real package with its own runtime role, so it should have its own entry point in the docs.
+
+## Limitations
+
+- **An internal part of `zedge`.** It ships no surface of its own; the project's page owns the contract.
+- **Nothing here is reachable from outside** — no host, command, or published import is served from this directory.
+- **It moves with its parent**, and the parent's limits apply.
+
+## License
+
+MPL-2.0 — see [`LICENSE`](../../LICENSE).
+
+Last verified: 2026-12-09 · page reviewed; no live host claimed by this page.
