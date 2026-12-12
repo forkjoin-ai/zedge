@@ -61,6 +61,8 @@ export const RWKV7_MINI_MODEL_ID = 'rwkv7-mini';
  * a local model.
  */
 export const MINICPM5_MODEL_ID = 'minicpm5-15b-a2.5b';
+/** The 1.9B image+text sibling: served by its own station, measured. */
+export const LFM3_VL_MODEL_ID = 'lfm3-vl-2b';
 export const DEFAULT_ZEDGE_PREFERRED_MODEL_ID = KEN_MODEL_ID;
 
 /**
@@ -142,6 +144,17 @@ const KNOWN_ZEDGE_MODELS: KnownZedgeModel[] = [
     displayName: 'Ken Strict (corpus only, no escalation)',
     maxTokens: 32768,
     ownedBy: 'gnosis',
+  },
+  {
+    // Station-measured 2026-12-12: an Eiffel PNG as an `image_url` part answered
+    // "Paris" (106 prompt / 1 completion, 14 049 ms) at lfm3-vl-2b.forkjoin.ai.
+    // The text half also runs in aether's own browser Worker on the GPU path
+    // (~26 s cold, 2.7-3.5 tok/s, 1.3-1.8 GiB peak) — a tab lane, not a phone one.
+    id: LFM3_VL_MODEL_ID,
+    displayName: 'LFM3-VL 2B (image + text, station)',
+    maxTokens: 8192,
+    ownedBy: 'gnosis',
+    forkjoinTier: true,
   },
   {
     id: MINICPM5_MODEL_ID,

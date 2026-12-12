@@ -2,6 +2,7 @@ import { describe, expect, test } from '@a0n/gnosis/test';
 import {
   DEFAULT_ZEDGE_PREFERRED_MODEL_ID,
   KEN_MODEL_ID,
+  LFM3_VL_MODEL_ID,
   MINICPM5_MODEL_ID,
   KEN_STRICT_MODEL_ID,
   buildZedAvailableModels,
@@ -25,6 +26,15 @@ describe('Zedge model catalog', () => {
     expect(isForkjoinTierModel(MINICPM5_MODEL_ID)).toBe(true);
     // Visible without an allowlist.
     expect(getKnownZedgeModels().map((m) => m.id)).toContain(MINICPM5_MODEL_ID);
+  });
+
+  test('LFM3-VL is selectable, served by its own station, and measured', async () => {
+    const model = getKnownZedgeModel(LFM3_VL_MODEL_ID);
+    expect(model).toBeDefined();
+    expect(model?.forkjoinTier).toBe(true);
+    expect(model?.availability).toBeUndefined();
+    const { forkjoinBaseUrlForModel } = await import('../inference-bridge.ts');
+    expect(forkjoinBaseUrlForModel(LFM3_VL_MODEL_ID)).toBe('https://lfm3-vl-2b.forkjoin.ai');
   });
 
   test('MiniCPM5 forks to its own station, not the default shim', async () => {

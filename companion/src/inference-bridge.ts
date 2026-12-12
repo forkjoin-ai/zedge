@@ -831,6 +831,9 @@ export const MODEL_FORKJOIN_BASE_URLS: Readonly<Record<string, string>> = {
   'minicpm5-15b-a2.5b': (
     process.env.ZEDGE_MINICPM5_STATION_URL ?? 'https://minicpm5.forkjoin.ai'
   ).replace(/\/+$/, ''),
+  'lfm3-vl-2b': (
+    process.env.ZEDGE_LFM3_VL_STATION_URL ?? 'https://lfm3-vl-2b.forkjoin.ai'
+  ).replace(/\/+$/, ''),
 };
 
 /** The base URL the forkjoin tier should dial for THIS model. */
