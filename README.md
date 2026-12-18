@@ -85,11 +85,26 @@ model, or **`/edge-model use <model-id>`** to persist an admitted model, sync th
 Zed picker, reconcile Moonshine, and run an inference smoke. `codestral-22b`
 rides the `gnosis-openai-mesh` lane once the live Edgework catalog advertises it.
 
-**Not on macOS:** keep one terminal open with:
+**Windows:** from the monorepo root, with Node.js on `PATH`:
 
-```bash
-pnpm run gnode -- run open-source/zedge/companion/src/companion-supervisor.ts --export main
+```powershell
+node node_modules/tsx/dist/cli.mjs --tsconfig open-source/zedge/companion/tsconfig.json open-source/zedge/companion/src/index.ts
 ```
+
+To start the companion hidden at logon instead, register (or remove) the
+per-user Startup entry:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File open-source/zedge/scripts/zedge-windows-autostart.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File open-source/zedge/scripts/zedge-windows-autostart.ps1 -Remove
+```
+
+The Windows companion writes its provider block to `%APPDATA%\Zed\settings.json`
+and reads the placeholder API key from the `ZEDGE_API_KEY` user environment
+variable. Zed 1.33 removed extension-provided slash commands; the Agent Panel
+surface is the `zedge-companion` MCP context server (set `repoRoot` to the
+absolute monorepo root in its settings on Windows) plus the Zedge models in the
+OpenAI-compatible provider picker.
 
 ### Moonshine Typeahead Prewarm
 
@@ -125,8 +140,9 @@ clear `amplituhedron`, leaving resident model state and matvec memo untouched.
 
 1. **Zed extension** in `src/`
    - Rust/WASM extension
-   - registers Zedge as a language-model provider
-   - adds slash commands to Zed and mirrors that command catalog into Zed Agent through the companion MCP prompt surface
+   - provides the `zedge-companion` MCP context server
+   - provides the Gnosis/Gnarly language and grammar support
+   - (legacy `edge-*` slash commands remain declared, but Zed 1.33 removed extension slash commands from the Agent Panel)
 
 2. **Companion sidecar** in `companion/`
    - public listener on `localhost:7331` now defaults to a native `gnosis-uring` proxy, with the x-gnosis app shell bound on loopback behind it
@@ -288,7 +304,8 @@ Babelfish in Zedge is intentionally local/self-hosted. The companion uses the ex
 
 ```bash
 cd open-source/zedge
-cargo build --release --target wasm32-wasi
+rustup target add wasm32-wasip2
+cargo build --release --target wasm32-wasip2
 ```
 
 Then install it in Zed as a dev extension. On install, Zed's extension

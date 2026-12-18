@@ -10,6 +10,15 @@ export interface TypeScriptEntrypointCommand {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const TS_ENTRY_LAUNCHER = resolve(__dirname, '../../scripts/run-ts-entry.sh');
+const TSX_CLI_CANDIDATES = [
+  process.env.ZEDGE_TSX_CLI,
+  resolve(__dirname, '../../../../node_modules/tsx/dist/cli.mjs'),
+  resolve(__dirname, '../../../node_modules/tsx/dist/cli.mjs'),
+].filter((value): value is string => Boolean(value));
+
+function resolveTsxCli(): string | undefined {
+  return TSX_CLI_CANDIDATES.find((candidate) => existsSync(candidate));
+}
 
 /**
  * Builds the Type Script Entrypoint Command.
@@ -37,6 +46,20 @@ export function resolveTypeScriptEntrypointCommand(
       args: [entryPath],
       display: `${process.execPath} ${entryPath}`,
     };
+  }
+  if (process.platform === 'win32') {
+    // Windows cannot exec the POSIX shell launcher directly (spawn EFTYPE).
+    // Run the TypeScript entry through the repository's tsx CLI with the
+    // companion tsconfig, which resolves the workspace `@a0n/*` aliases.
+    const tsxCli = resolveTsxCli();
+    if (tsxCli) {
+      const tsconfig = resolve(__dirname, '../tsconfig.json');
+      return {
+        command: process.execPath,
+        args: [tsxCli, '--tsconfig', tsconfig, entryPath],
+        display: `${process.execPath} ${tsxCli} --tsconfig ${tsconfig} ${entryPath}`,
+      };
+    }
   }
   return buildTypeScriptEntrypointCommand(entryPath);
 }

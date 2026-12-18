@@ -24,7 +24,22 @@ describe('runtime command resolution', () => {
   test('resolves the repo launcher for companion entrypoints', () => {
     const command = resolveTypeScriptEntrypointCommand('src/index.ts');
 
-    expect(command.command).toBe(defaultLauncher);
-    expect(command.args).toEqual(['src/index.ts']);
+    if (process.platform === 'win32') {
+      const tsxCli = resolve(
+        __dirname,
+        '../../../../../node_modules/tsx/dist/cli.mjs'
+      );
+      const tsconfig = resolve(__dirname, '../../tsconfig.json');
+      expect(command.command).toBe(process.execPath);
+      expect(command.args).toEqual([
+        tsxCli,
+        '--tsconfig',
+        tsconfig,
+        'src/index.ts',
+      ]);
+    } else {
+      expect(command.command).toBe(defaultLauncher);
+      expect(command.args).toEqual(['src/index.ts']);
+    }
   });
 });

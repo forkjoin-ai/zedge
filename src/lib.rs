@@ -671,9 +671,47 @@ impl zed::Extension for EdgeAiExtension {
     fn context_server_command(
         &mut self,
         context_server_id: &ContextServerId,
-        _project: &Project,
+        project: &Project,
     ) -> Result<Command> {
         if context_server_id.as_ref() == "zedge-companion" {
+            let (os, _) = zed::current_platform();
+            if os == zed::Os::Windows {
+                // The POSIX `/bin/sh` launcher cannot run on Windows. Use the
+                // repository's Node + tsx runtime for the MCP stdio entry, and
+                // set AEON_ROOT so the companion it autospawns finds the repo.
+                let root = zed::settings::ContextServerSettings::for_project(
+                    "zedge-companion",
+                    project,
+                )
+                .ok()
+                .and_then(|settings| settings.settings)
+                .and_then(|settings| {
+                    settings
+                        .get("repoRoot")
+                        .and_then(|value| value.as_str())
+                        .map(|value| value.trim().to_string())
+                })
+                .filter(|value| !value.is_empty())
+                .or_else(|| {
+                    std::env::var("ZEDGE_REPO_ROOT")
+                        .ok()
+                        .filter(|value| !value.trim().is_empty())
+                })
+                .ok_or_else(|| {
+                    "Zedge on Windows needs \"repoRoot\" in the zedge-companion context server settings (for example C:\\dev\\monorepo)".to_string()
+                })?;
+                let root = root.trim_end_matches(|c| c == '\\' || c == '/');
+                return Ok(Command {
+                    command: "node".to_string(),
+                    args: vec![
+                        format!("{root}\\node_modules\\tsx\\dist\\cli.mjs"),
+                        "--tsconfig".to_string(),
+                        format!("{root}\\open-source\\zedge\\companion\\tsconfig.json"),
+                        format!("{root}\\open-source\\zedge\\companion\\src\\mcp-stdio.ts"),
+                    ],
+                    env: vec![("AEON_ROOT".to_string(), root.to_string())],
+                });
+            }
             Ok(Command {
                 command: "/bin/sh".to_string(),
                 args: vec![RUN_MCP_WITH_SUPERVISOR.to_string()],
@@ -698,6 +736,7 @@ impl zed::Extension for EdgeAiExtension {
                         "port": { "type": "number", "default": 7331 },
                         "preferredModel": { "type": "string", "default": "gnosis-local" },
                         "cloudRunDirect": { "type": "boolean", "default": false },
+                        "repoRoot": { "type": "string", "default": "", "description": "Absolute path to the forkjoin monorepo root (required on Windows)" },
                         "babelfish": {
                             "type": "object",
                             "properties": {
@@ -713,6 +752,7 @@ impl zed::Extension for EdgeAiExtension {
                     "port": 7331,
                     "preferredModel": "gnosis-local",
                     "cloudRunDirect": false,
+                    "repoRoot": "",
                     "babelfish": {
                         "enabled": true,
                         "ambientSuggestions": true,

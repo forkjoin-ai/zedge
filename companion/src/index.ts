@@ -8,8 +8,9 @@
  */
 
 import { existsSync } from 'fs';
-import { join } from 'path';
+import { join, resolve } from 'path';
 import { homedir } from 'os';
+import { fileURLToPath } from 'url';
 import { isQwenLaneProvisioned } from './qwen-lane-provision.ts';
 
 const LAUNCH_AGENT_LABEL = 'ai.forkjoin.zedge.sidecar';
@@ -33,6 +34,26 @@ async function verifyKeyTier(
   } catch (err) {
     console.warn(`[zedge] Gateway probe failed: ${err}`);
   }
+}
+
+function isExecutedDirectly(importMetaUrl: string): boolean {
+  if (process.env.GNODE_RUNTIME === '1') {
+    return false;
+  }
+
+  const entryPath = process.argv[1];
+  if (!entryPath) {
+    return false;
+  }
+
+  return resolve(fileURLToPath(importMetaUrl)) === resolve(entryPath);
+}
+
+if (isExecutedDirectly(import.meta.url)) {
+  main().catch((err) => {
+    console.error('[zedge] Fatal error:', err);
+    process.exit(1);
+  });
 }
 
 async function companionAlreadyRunning(): Promise<boolean> {

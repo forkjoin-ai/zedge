@@ -150,3 +150,5 @@ rev = "6680d9535115f57128cd2ac8d3d5324c60bd07c0"
 [language_servers.gnosis-lsp]
 name = "Gnosis Language Server"
 languages = ["Gnosis", "Gnarly"]
+
+[context_servers.zedge-companion]

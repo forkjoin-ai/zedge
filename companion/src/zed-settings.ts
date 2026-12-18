@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { homedir } from 'os';
-import { dirname, join } from 'path';
+import { delimiter, dirname, join } from 'path';
 import { buildZedAvailableModels } from './model-catalog.ts';
 
 interface ZedModelProviderConfig {
@@ -373,11 +373,16 @@ export function syncZedgeLocalProviderCredentials(
 export function getZedSettingsPaths(): string[] {
   const override = process.env.ZEDGE_ZED_SETTINGS_PATHS;
   if (override) {
-    return override.split(':').filter((path) => path.length > 0);
+    return override.split(delimiter).filter((path) => path.length > 0);
   }
 
   const home = homedir();
-  // Zed reads user settings from ~/.config/zed on macOS (see zed-industries/zed paths.rs).
+  if (process.platform === 'win32') {
+    // On Windows Zed stores its settings under %APPDATA%\Zed (see zed-industries/zed paths.rs).
+    const appData = process.env.APPDATA || join(home, 'AppData', 'Roaming');
+    return [join(appData, 'Zed', 'settings.json')];
+  }
+  // Zed reads user settings from ~/.config/zed on macOS/Linux (see zed-industries/zed paths.rs).
   return [join(home, '.config', 'zed', 'settings.json')];
 }
 
