@@ -139,6 +139,24 @@ of that host, not a capability claim.
   tool call, and SSE streaming end to end (~1.1 s for the file, including the
   one-time resident start).
 
+## Windows notes
+
+- The bridge looks for `.bin/ken.exe` (then `.bin/ken`) and passes the matching
+  `.bin/moonshine.exe` to `ken --serve` explicitly; Ken's POSIX default path has
+  no extension.
+- Build the CLI with `cargo build --release --no-default-features --bin ken` if
+  the optional `native-mind`/gnexec feature is unavailable in the checkout.
+  The bridge sets `KEN_MIND=off` on Windows and prewarms the resident at
+  companion startup so the first question does not pay the corpus load.
+- Create `%USERPROFILE%\.moonshine.knot` (valid JSON with `identity.did` and
+  `identity.secret`) before relying on `moonshine -c` from the monorepo root:
+  otherwise Moonshine's config search reads the monorepo's `aeon.toml` first
+  and fails to parse it as its own config.
+- Math-shaped turns (`1+1=`, `n+4=27`, `what is 12 * 12?`) are admitted to Ken
+  and, because they are arithmetic, skip the tool-call planner. The server
+  tries Ken directly before the tool-loop orchestrator, so an Agent Panel
+  request carrying 60+ tool definitions still returns the deterministic answer.
+
 ## Honest boundaries
 
 - Ken answers what the corpus holds. It is not a general chat or coding model;

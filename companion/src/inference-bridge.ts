@@ -51,6 +51,7 @@ import {
   kenAmbientRefs,
   kenAvailability,
   kenConfessionText,
+  kenMathShaped,
   kenQuestionShaped,
   kenSpeakText,
   type KenConfessReply,
@@ -1821,11 +1822,11 @@ async function tryKenTier(
 
   // Tool selection comes first: a question that names a capability is asking
   // the world, not the corpus. A decline then falls through to the corpus ask.
-  if (shaped && tools.length > 0) {
+  if (shaped && tools.length > 0 && !kenMathShaped(question)) {
     const plan = await askKen(question, {
       tools,
       toolCall: true,
-      timeoutMs: 10_000,
+      timeoutMs: 60_000,
       refs,
     });
     if (plan && plan.schema === 'ken.toolcall.v1' && plan.verdict === 'call') {
@@ -1881,7 +1882,9 @@ async function tryKenTier(
   }
 
   const reply = await askKen(question, {
-    timeoutMs: 25_000,
+    // The resident's first load can be a cold corpus build (tens of seconds on
+    // Windows); allow it to finish rather than killing it and retrying cold.
+    timeoutMs: 90_000,
     noCache: false,
     refs,
   });
@@ -1948,6 +1951,23 @@ async function tryKenTier(
     `model=${request.model} tier=ken status=skipped kind=confess reason=${confess.reason} bules=${confess.toll?.bules ?? 0} → escalate`,
   );
   return null;
+}
+
+/**
+ * Attempts only the deterministic Ken tier. The server uses this as a fast
+ * path before the tool-loop orchestrator so a math/wiki question is answered
+ * without sending the 60+ Agent Panel tools through any model.
+ */
+export async function tryKenDirect(
+  request: ChatCompletionRequest
+): Promise<TierResult | null> {
+  if (!isKenModel(request.model) || !isKenEnabled()) return null;
+  const attempts: TierAttempt[] = [];
+  try {
+    return await tryKenTier(request, attempts);
+  } catch {
+    return null;
+  }
 }
 
 async function collapseEdgeStreamingResponse(

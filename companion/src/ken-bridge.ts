@@ -162,8 +162,9 @@ export function kenBinaryPath(): string | undefined {
   if (explicit) return explicit;
   const root = kenRootPath();
   if (root) {
-    const repoBin = join(root, '.bin/ken');
-    if (existsSync(repoBin)) return repoBin;
+    for (const repoBin of [join(root, '.bin/ken.exe'), join(root, '.bin/ken')]) {
+      if (existsSync(repoBin)) return repoBin;
+    }
   }
   // `ken` on PATH: the spawn will fail loudly if it is not there.
   return 'ken';
@@ -207,11 +208,31 @@ class KenResident {
     this.root = root;
   }
 
+  /** Start loading the corpus now so the first question is not the cold start. */
+  warm(): void {
+    this.start();
+  }
+
   private start(): void {
     if (this.child) return;
-    const child = spawn(this.binary, ['--serve', '--json', '--root', this.root], {
+    const args = ['--serve', '--json', '--root', this.root];
+    // Ken's default moonshine path is `<root>/.bin/moonshine`; on Windows the
+    // real executable carries `.exe`, so pass the resolved path explicitly.
+    const moonshine = [join(this.root, '.bin/moonshine.exe'), join(this.root, '.bin/moonshine')]
+      .find((candidate) => existsSync(candidate));
+    if (moonshine) args.push('--moonshine', moonshine);
+    const child = spawn(this.binary, args, {
       cwd: this.root,
-      env: { ...process.env, KEN_CHAIN: '1' },
+      env: {
+        ...process.env,
+        // Ken's snapshot cache is keyed off HOME; Windows shells often omit it.
+        HOME: process.env.HOME ?? homedir(),
+        KEN_CHAIN: '1',
+        // Windows has no native Ken mind build here; the external monster is a
+        // POSIX script, so keep the deterministic chambers and Moonshine chain
+        // answering instead of failing with a Win32 exec error.
+        ...(process.platform === 'win32' ? { KEN_MIND: 'off' } : {}),
+      },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     this.child = child;
@@ -326,6 +347,17 @@ let resident: KenResident | null = null;
 function getResident(binary: string, root: string): KenResident {
   if (!resident) resident = new KenResident(binary, root);
   return resident;
+}
+
+/** Pre-loads the resident Ken corpus in the background when a binary is present. */
+export function warmKenResident(): void {
+  const availability = kenAvailability();
+  if (!availability.available || !availability.binary || !availability.root) return;
+  try {
+    getResident(availability.binary, availability.root).warm();
+  } catch {
+    // A missing or broken binary is a fall-through, never a companion failure.
+  }
 }
 
 /** Shuts the resident down (tests and companion restart). */
@@ -467,6 +499,27 @@ export function kenAmbientRefs(
 }
 
 /**
+ * Deterministic calculator/equation shape: a short expression over numbers,
+ * single-letter variables, operators, parentheses and `=`. Ken's oracle chain
+ * (calc -> autosolve -> fact tiers -> wiki) answers these before any model is
+ * called, including bare forms like `1+1=` and `n+4=27`.
+ */
+export function kenMathShaped(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length === 0 || trimmed.length > 160) return false;
+  if (!/[0-9]/.test(trimmed) || !/[+\-*/^=×÷]/.test(trimmed)) return false;
+  if (!/^[0-9a-zA-Z\s+\-*/^().,=×÷]+$/.test(trimmed)) return false;
+  const words = trimmed.toLowerCase().match(/[a-z]+/g) ?? [];
+  const allowed = new Set([
+    'x', 'y', 'z', 'n', 'a', 'b', 'c',
+    'what', 'is', 'are', 'solve', 'find', 'calculate', 'compute', 'evaluate',
+    'plus', 'minus', 'times', 'divided', 'by', 'over', 'equal', 'equals',
+    'squared', 'cubed',
+  ]);
+  return words.every((word) => allowed.has(word));
+}
+
+/**
  * Deterministic question-shape gate. Ken answers a question, not a task
  * instruction. Ambient context no longer disqualifies a turn: earlier messages
  * are passed to Ken as `refs` (`kenAmbientRefs`), and only the last user turn is
@@ -504,7 +557,7 @@ export function kenQuestionShaped(
     );
   const hasQuestionMark = text.endsWith('?');
   const namesALookup = /\b(where is|where's|where are|find|locate|search for)\b/.test(lower);
-  const shaped = questionWord || hasQuestionMark || namesALookup;
+  const shaped = questionWord || hasQuestionMark || namesALookup || kenMathShaped(text);
   if (pointed && !shaped) {
     // A material turn may also be an instruction: "read @x", "explain @x", or
     // just the reference itself.

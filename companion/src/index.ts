@@ -227,6 +227,10 @@ async function runCompanionBootstrap(): Promise<void> {
 
     // Start Moonshine and then sync Zed's static picker from the live catalog.
     void startMoonshineAndSyncZedSettings();
+    // Warm the resident Ken corpus in the background so the first question is fast.
+    void import('./ken-bridge.ts')
+      .then(({ warmKenResident }) => warmKenResident())
+      .catch(() => {});
 
     // console.log('[zedge] Companion sidecar v2.0 ready');
 

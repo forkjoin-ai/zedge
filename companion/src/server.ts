@@ -29,6 +29,7 @@ import {
   getRecentLogs,
   clearLogs,
   appendInferenceDiagnostic,
+  tryKenDirect,
 } from './inference-bridge.ts';
 import type { TierAttempt } from './inference-bridge.ts';
 import { aetherLocalRuntime } from './aether-local-runtime.ts';
@@ -2995,6 +2996,25 @@ export async function handleWebRequest(req: Request): Promise<Response> {
     );
 
     if (useCompanionAgentic) {
+      // Fast deterministic path: a math/wiki question that Ken can settle is
+      // answered before the tool-loop orchestrator or any LLM sees the 60+
+      // Agent Panel tool definitions. A confession returns null and the normal
+      // agentic path continues.
+      const kenFast = await tryKenDirect(request);
+      if (kenFast) {
+        const headers = new Headers(kenFast.response.headers);
+        for (const [key, value] of Object.entries({
+          'Access-Control-Allow-Origin': '*',
+          ...(kenFast.upstreamHeaders ?? {}),
+          ...buildAttemptHeaders(kenFast.attempts),
+        })) {
+          headers.set(key, value);
+        }
+        return new Response(kenFast.response.body, {
+          status: kenFast.response.status,
+          headers,
+        });
+      }
       if (request.stream) {
         // RWKV-7 Mini cannot execute the supplied tool surface, but it can
         // stream ordinary text. Keep the small-model guard and bypass the
