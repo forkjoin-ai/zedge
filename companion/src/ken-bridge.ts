@@ -367,7 +367,31 @@ export function warmKenResident(): void {
  * competes with the heavy Ken resident. Returns null on a miss or timeout so
  * the caller can fall through to Ken and then the model ladder.
  */
+let oracleQueue: Promise<void> = Promise.resolve();
+
+/**
+ * Serializes oracle probes. Each Moonshine process carries a large binary;
+ * letting several Agent Panel retries spawn at once causes CPU/memory thrash
+ * and makes every request look hung. One at a time keeps them fast.
+ */
 export async function askMoonshineOracle(
+  question: string,
+  timeoutMs = 15_000,
+): Promise<{ text: string; source: string } | null> {
+  const previous = oracleQueue;
+  let release!: () => void;
+  oracleQueue = new Promise<void>((resolvePromise) => {
+    release = resolvePromise;
+  });
+  await previous;
+  try {
+    return await runMoonshineOracle(question, timeoutMs);
+  } finally {
+    release();
+  }
+}
+
+async function runMoonshineOracle(
   question: string,
   timeoutMs = 15_000,
 ): Promise<{ text: string; source: string } | null> {
