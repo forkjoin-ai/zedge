@@ -369,7 +369,7 @@ export function warmKenResident(): void {
  */
 export async function askMoonshineOracle(
   question: string,
-  timeoutMs = 8_000,
+  timeoutMs = 15_000,
 ): Promise<{ text: string; source: string } | null> {
   const root = kenRootPath();
   if (!root) return null;
