@@ -45,6 +45,7 @@ import {
 } from './prefill-window.ts';
 import {
   askKen,
+  askMoonshineOracle,
   isKenEnabled,
   isKenModel,
   isKenStrictModel,
@@ -1819,6 +1820,33 @@ async function tryKenTier(
   const tools = Array.isArray(request.tools) ? (request.tools as KenToolSpec[]) : [];
   const stream = request.stream === true;
   const t0 = performance.now();
+
+  // Moonshine's deterministic oracle chain is the first-class default. It
+  // answers arithmetic, combinatorics, units, facts and wiki topics without
+  // loading the Lean corpus and before any tool planner or LLM is consulted.
+  if (shaped) {
+    const oracle = await askMoonshineOracle(question);
+    if (oracle) {
+      const ms = performance.now() - t0;
+      attempts.push({ tier: 'ken', status: 'ok', ms, detail: `speak:${oracle.source}` });
+      logInference(
+        `model=${request.model} tier=ken status=ok kind=speak source=${oracle.source} cache=miss ms=${ms}`,
+      );
+      const headers = kenHeaders('speak', {
+        'X-Zedge-Ken-Source': oracle.source,
+        'X-Zedge-Ken-Bules': '0',
+        'X-Zedge-Ken-Cache': 'miss',
+      });
+      return {
+        tier: 'ken',
+        response: stream
+          ? kenSseContentResponse(request.model, oracle.text, headers)
+          : kenJsonContentResponse(request.model, oracle.text, headers),
+        upstreamHeaders: headers,
+        attempts,
+      };
+    }
+  }
 
   // Tool selection comes first: a question that names a capability is asking
   // the world, not the corpus. A decline then falls through to the corpus ask.

@@ -360,6 +360,77 @@ export function warmKenResident(): void {
   }
 }
 
+/**
+ * Runs the pure deterministic Moonshine oracle (`--oracle-only` chain) in a
+ * one-shot child. It loads no Lean corpus, so it answers arithmetic, units,
+ * combinatorics, facts and wiki topics in a few hundred milliseconds and never
+ * competes with the heavy Ken resident. Returns null on a miss or timeout so
+ * the caller can fall through to Ken and then the model ladder.
+ */
+export async function askMoonshineOracle(
+  question: string,
+  timeoutMs = 8_000,
+): Promise<{ text: string; source: string } | null> {
+  const root = kenRootPath();
+  if (!root) return null;
+  const bin = [join(root, '.bin/moonshine.exe'), join(root, '.bin/moonshine')].find(
+    (candidate) => existsSync(candidate),
+  );
+  if (!bin) return null;
+  // Moonshine's oracle accepts `wiki:<slug>` but treats `wiki/<slug>` as a
+  // script path. Normalize the user-facing wiki forms before spawning.
+  let oracleQuestion = question.trim();
+  const wiki = oracleQuestion.match(/^(?:\/?wiki(?:\s+|\/|:)|slug:)\s*(.+)$/i);
+  if (wiki) oracleQuestion = `wiki:${wiki[1].trim()}`;
+  return await new Promise((resolvePromise) => {
+    let settled = false;
+    let stdout = '';
+    let stderr = '';
+    const finish = (value: { text: string; source: string } | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolvePromise(value);
+    };
+    const child = spawn(bin, ['-c', oracleQuestion], {
+      cwd: root,
+      env: {
+        ...process.env,
+        HOME: process.env.HOME ?? homedir(),
+        MOONSHINE_ORACLE_ONLY: '1',
+        MOONSHINE_ORACLE_TRACE: '1',
+        KEN_CHAIN: '1',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+    const timer = setTimeout(() => {
+      try {
+        child.kill();
+      } catch {
+        // best effort
+      }
+      finish(null);
+    }, timeoutMs);
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString();
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr = (stderr + chunk.toString()).slice(-4000);
+    });
+    child.on('error', () => finish(null));
+    child.on('close', (code) => {
+      const text = stdout.trim();
+      if (code !== 0 || !text) {
+        finish(null);
+        return;
+      }
+      const hit = stderr.match(/\[oracle\]\s+([^:\n]+): hit/);
+      finish({ text, source: hit ? `moonshine:${hit[1]}` : 'moonshine' });
+    });
+  });
+}
+
 /** Shuts the resident down (tests and companion restart). */
 export function disposeKenResident(): void {
   resident?.dispose();
@@ -505,18 +576,24 @@ export function kenAmbientRefs(
  * called, including bare forms like `1+1=` and `n+4=27`.
  */
 export function kenMathShaped(text: string): boolean {
-  const trimmed = text.trim();
+  const trimmed = text.trim().replace(/\?+$/, '').trim();
   if (trimmed.length === 0 || trimmed.length > 160) return false;
-  if (!/[0-9]/.test(trimmed) || !/[+\-*/^=×÷]/.test(trimmed)) return false;
-  if (!/^[0-9a-zA-Z\s+\-*/^().,=×÷]+$/.test(trimmed)) return false;
+  if (!/[0-9]/.test(trimmed)) return false;
+  if (!/^[0-9a-zA-Z\s+\-*/^().,=×÷!%]+$/.test(trimmed)) return false;
   const words = trimmed.toLowerCase().match(/[a-z]+/g) ?? [];
   const allowed = new Set([
     'x', 'y', 'z', 'n', 'a', 'b', 'c',
     'what', 'is', 'are', 'solve', 'find', 'calculate', 'compute', 'evaluate',
     'plus', 'minus', 'times', 'divided', 'by', 'over', 'equal', 'equals',
-    'squared', 'cubed',
+    'squared', 'cubed', 'choose', 'ncr', 'mod', 'of', 'factorial', 'percent',
+    'fib', 'fibonacci', 'powmod', 'sumsq', 'sumcubes', 'geof',
   ]);
-  return words.every((word) => allowed.has(word));
+  if (!words.every((word) => allowed.has(word))) return false;
+  const hasOperator = /[+\-*/^=×÷!%]/.test(trimmed);
+  const hasMathWord = /\b(choose|ncr|mod|fib|fibonacci|powmod|sumsq|sumcubes|geof)\b/i.test(trimmed);
+  const isFunctionCall = /^[a-z]+\s*\(/.test(trimmed.toLowerCase());
+  const isCombinationInfix = /\d\s*(?:c|choose)\s*\d/i.test(trimmed);
+  return hasOperator || hasMathWord || isFunctionCall || isCombinationInfix;
 }
 
 /**
@@ -557,7 +634,12 @@ export function kenQuestionShaped(
     );
   const hasQuestionMark = text.endsWith('?');
   const namesALookup = /\b(where is|where's|where are|find|locate|search for)\b/.test(lower);
-  const shaped = questionWord || hasQuestionMark || namesALookup || kenMathShaped(text);
+  const looksLikeWikiSlug =
+    !/\s/.test(text) && /^[A-Za-z0-9][A-Za-z0-9._:\/-]{1,120}$/.test(text);
+  const explicitWiki = /^(wiki:|\/wiki\s|wiki\s|slug:|fp:|fp48:)/i.test(text);
+  const shaped =
+    questionWord || hasQuestionMark || namesALookup || kenMathShaped(text) ||
+    looksLikeWikiSlug || explicitWiki;
   if (pointed && !shaped) {
     // A material turn may also be an instruction: "read @x", "explain @x", or
     // just the reference itself.

@@ -139,6 +139,18 @@ of that host, not a capability claim.
   tool call, and SSE streaming end to end (~1.1 s for the file, including the
   one-time resident start).
 
+### Moonshine-first deterministic oracle
+
+For shaped turns the bridge now tries Moonshine's oracle-only chain in a
+one-shot child **before** the resident Ken/Lean path. It answers arithmetic,
+combinatorics (`c(11,2)`, `11 choose 2`), units, facts and wiki topics without
+loading the Lean index, then falls through to Ken when it misses. Wiki inputs
+`wiki/<slug>`, `/wiki <slug>`, `wiki:<slug>`, `slug:<slug>` and bare slug-like
+tokens are admitted; the bridge normalizes the slash/space forms to
+`wiki:<slug>` because Moonshine treats `wiki/<slug>` as a script path. This
+fast path also runs before the tool-loop orchestrator, so Agent Panel requests
+carrying 61 tool definitions still get the deterministic answer.
+
 ## Windows notes
 
 - The bridge looks for `.bin/ken.exe` (then `.bin/ken`) and passes the matching
